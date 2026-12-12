@@ -1,150 +1,116 @@
-//ELFMETER
+// ELFMETER
+// Jeder Schuss hat einen Zustand: 0 = offen, 1 = Treffer, 2 = Fehlschuss.
+// Ein Tipp auf den Button schaltet sofort weiter (offen -> Treffer -> Fehlschuss -> offen).
+// Frueher war ein Mehrfachklick mit 1 s Wartezeit noetig, was am Touchscreen unzuverlaessig war.
 
-//Toggle
-const animWrapperElfmeter = document.getElementById("animElfmeter");
-const animItemsElfmeter = animWrapperScorebug.querySelectorAll(".anim-item-elfmeter");
+const PENALTY_STATES = ["offen", "Treffer", "Fehlschuss"];
 
-function handlePenaltyToggle() {
-    const isActive = animWrapperElfmeter.classList.toggle("active");
-    if (isActive) {
-        animItemsElfmeter.forEach((el, index) => {
-            el.style.transitionDelay = (index * 0.15) + "s";
-        });
-    } else {
-        animItemsElfmeter.forEach((el) => {
-            el.style.transitionDelay = "0s";
-        });
-    }
-}
-document.getElementById("penalty-toggle").onclick = handlePenaltyToggle;
+const penaltyState = {
+    A: [0, 0, 0, 0, 0],
+    B: [0, 0, 0, 0, 0],
+    bonusA: 0,
+    bonusB: 0,
+    bonusVisible: false
+};
 
-//Mechanics
-const clickTimeout = 1000; // 1 Sekunde
+function renderElfmeter() {
+    const game = currentGame();
+    const orgs = {
+        A: game ? game.organisationA : null,
+        B: game ? game.organisationB : null
+    };
 
-const buttons = [
-    { buttonId: "Ea1", circleId: "circleA1" },
-    { buttonId: "Ea2", circleId: "circleA2" },
-    { buttonId: "Ea3", circleId: "circleA3" },
-    { buttonId: "Ea4", circleId: "circleA4" },
-    { buttonId: "Ea5", circleId: "circleA5" },
-    { buttonId: "Eb1", circleId: "circleB1" },
-    { buttonId: "Eb2", circleId: "circleB2" },
-    { buttonId: "Eb3", circleId: "circleB3" },
-    { buttonId: "Eb4", circleId: "circleB4" },
-    { buttonId: "Eb5", circleId: "circleB5" }
-];
-
-const buttonStates = new Map();
-
-buttons.forEach(({ buttonId, circleId }) => {
-    const button = document.getElementById(buttonId);
-    const circle = document.getElementById(circleId);
-
-    buttonStates.set(button, { clicks: 0, timer: null });
-
-    button.addEventListener("click", () => {
-        const state = buttonStates.get(button);
-
-        state.clicks++;
-
-        if (state.timer) clearTimeout(state.timer);
-
-        state.timer = setTimeout(() => {
-            if (state.clicks === 1) {
-                circle.classList.remove("gradient-blue", "gradient-orange", "gradient-borange", "gradient-red", "gradient-silver", "gradient-gold");
+    ["A", "B"].forEach(function (side) {
+        for (let i = 0; i < 5; i++) {
+            const circle = byId("circle" + side + (i + 1));
+            const state = penaltyState[side][i];
+            if (!circle) {
+                continue;
             }
-            else if (state.clicks === 2) {
-                circle.classList.remove("gradient-blue", "gradient-orange", "gradient-borange", "gradient-red", "gradient-silver", "gradient-gold");
-                if(current_mode === 0)
-                {
-                    if(circleId.includes("A"))
-                    {
-                        switch(games[games_index].organisationA)
-                        {
-                            case("HTL"):
-                                circle.classList.add("gradient-blue");
-                                break;
-                            case("HAK"):
-                                circle.classList.add("gradient-orange");
-                                break;
-                            default:
-                                circle.classList.add("gradient-borange");
-                        }
-                    }
-                    if(circleId.includes("B"))
-                    {
-                        switch(games[games_index].organisationB)
-                        {
-                            case("HTL"):
-                                circle.classList.add("gradient-blue");
-                                break;
-                            case("HAK"):
-                                circle.classList.add("gradient-orange");
-                                break;
-                            default:
-                                circle.classList.add("gradient-borange");
-                        }
-                    }
-                }
-                if(current_mode === 1) {
-                    circle.classList.add("gradient-silver");
-                }
-                if(current_mode === 2) {
-                    circle.classList.add("gradient-gold");
-                }
+            CIRCLE_COLOR_CLASSES.forEach(function (c) {
+                circle.classList.remove(c);
+            });
+            if (state === 1) {
+                circle.classList.add(modeCircleClass(orgs[side]));
             }
-            else if (state.clicks >= 3) {
-                circle.classList.remove("gradient-blue", "gradient-orange", "gradient-borange", "gradient-red", "gradient-silver", "gradient-gold");
+            if (state === 2) {
                 circle.classList.add("gradient-red");
             }
 
-            state.clicks = 0;
-            state.timer = null;
-        }, clickTimeout);
+            const button = document.querySelector("[data-pen=\"" + side + (i + 1) + "\"]");
+            if (button) {
+                button.dataset.state = String(state);
+                setText(button.querySelector(".pen-state"), PENALTY_STATES[state]);
+            }
+        }
     });
+
+    const bonusA = byId("circleAB");
+    const bonusB = byId("circleBB");
+    setText(bonusA, "+" + penaltyState.bonusA);
+    setText(bonusB, "+" + penaltyState.bonusB);
+    setCircleClass(bonusA, modeCircleClass(orgs.A));
+    setCircleClass(bonusB, modeCircleClass(orgs.B));
+    [bonusA, bonusB].forEach(function (el) {
+        if (el) {
+            el.classList.toggle("num6", penaltyState.bonusVisible);
+        }
+    });
+
+    setText(byId("out-bonus"), "+" + penaltyState.bonusA + " : +" + penaltyState.bonusB);
+    const bonusToggle = byId("EBonusStart");
+    if (bonusToggle) {
+        bonusToggle.classList.toggle("is-live", penaltyState.bonusVisible);
+    }
+}
+
+function cyclePenalty(side, index) {
+    penaltyState[side][index] = (penaltyState[side][index] + 1) % 3;
+    renderElfmeter();
+}
+
+function changeBonus(side, delta) {
+    const key = "bonus" + side;
+    penaltyState[key] = Math.max(0, penaltyState[key] + delta);
+    renderElfmeter();
+}
+
+function resetPenalties() {
+    penaltyState.A = [0, 0, 0, 0, 0];
+    penaltyState.B = [0, 0, 0, 0, 0];
+    penaltyState.bonusA = 0;
+    penaltyState.bonusB = 0;
+    renderElfmeter();
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll("[data-pen]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+            const side = btn.dataset.pen.charAt(0);
+            const index = Number(btn.dataset.pen.charAt(1)) - 1;
+            cyclePenalty(side, index);
+        });
+    });
+
+    onClick("EBonusStart", function () {
+        penaltyState.bonusVisible = !penaltyState.bonusVisible;
+        renderElfmeter();
+    });
+    onClick("EBonusA", function () {
+        changeBonus("A", 1);
+    });
+    onClick("EBonusAminus", function () {
+        changeBonus("A", -1);
+    });
+    onClick("EBonusB", function () {
+        changeBonus("B", 1);
+    });
+    onClick("EBonusBminus", function () {
+        changeBonus("B", -1);
+    });
+    onClick("EBonusR", function () {
+        resetPenalties();
+    });
+
+    renderElfmeter();
 });
-
-document.getElementById("EBonusStart").onclick = () => {
-
-    if (!extraCircleA || !extraCircleB) return;
-
-    const isVisible = extraCircleA.classList.contains("num6");
-
-    if (!isVisible) {
-        // Add classes to show the circles
-        extraCircleA.classList.add("num6", "anim-item-elfmeter");
-        extraCircleB.classList.add("num6", "anim-item-elfmeter");
-    } else {
-        // Remove classes to hide the circles
-        extraCircleA.classList.remove("num6", "anim-item-elfmeter");
-        extraCircleB.classList.remove("num6", "anim-item-elfmeter");
-    }
-
-    void extraCircleA.offsetWidth;
-    void extraCircleB.offsetWidth;
-};
-
-
-document.getElementById("EBonusA").onclick = () => {
-    const circleA = document.getElementById("circleAB");
-    if (circleA) {
-        const current = parseInt(circleA.textContent.replace(/\D/g,'')) || 0;
-        circleA.textContent = "+" + (current + 1);
-    }
-};
-
-
-document.getElementById("EBonusB").onclick = () => {
-    const circleB = document.getElementById("circleBB");
-    if (circleB) {
-        const current = parseInt(circleB.textContent.replace(/\D/g,'')) || 0;
-        circleB.textContent = "+" + (current + 1);
-    }
-};
-
-document.getElementById("EBonusR").onclick = () => {
-    const circleA = document.getElementById("circleAB");
-    const circleB = document.getElementById("circleBB");
-    if (circleA) circleA.textContent = "+0";
-    if (circleB) circleB.textContent = "+0";
-};
