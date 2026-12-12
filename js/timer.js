@@ -1,5 +1,5 @@
 // TIMER
-// Countdown. Der Startwert (Sekunden) kommt aus controls/startTime.txt und wird nur
+// Countdown. Der Startwert kommt aus config.json (spiel.spielzeitSekunden) und wird nur
 // uebernommen, solange der Timer nicht laeuft.
 
 let startSeconds = 0;

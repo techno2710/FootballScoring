@@ -11,6 +11,6 @@ if %errorlevel%==0 (
 )
 
 %PY% -m pip install --disable-pip-version-check -q -r requirements.txt
-%PY% load_scorers.py
+%PY% load_data.py
 
 pause

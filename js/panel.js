@@ -85,12 +85,14 @@ function renderDataStatus() {
         return;
     }
     const age = (Date.now() - AppState.lastDynamicOk) / 1000;
-    const ok = AppState.lastDynamicOk > 0 && age < 5 && AppState.lastError === "";
+    const ok = AppState.lastDynamicOk > 0 && age < 5 && AppState.lastError === "" && AppState.configError === "";
     status.classList.toggle("is-ok", ok);
     status.classList.toggle("is-error", !ok);
 
     if (ok) {
         setText(status, "Daten aktuell  |  " + AppState.games.length + " Spiele, " + AppState.teams.length + " Teams, " + AppState.players.length + " Torschützen");
+    } else if (AppState.configError !== "") {
+        setText(status, AppState.configError + " (letzte gültige Einstellungen bleiben aktiv)");
     } else if (AppState.lastError !== "") {
         setText(status, "Ladefehler: " + AppState.lastError);
     } else {

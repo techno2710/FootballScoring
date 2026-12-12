@@ -1,15 +1,16 @@
 // DATALOADER
-// Laedt Stammdaten (Spieler, Teams, Credits) und dynamische Daten (Spiele, Timer, Infotext)
-// zyklisch nach. Gerendert wird ausschliesslich, wenn sich der Dateiinhalt tatsaechlich
-// geaendert hat. Dadurch entfaellt der fruehere "Execute Turnierbaum"-Lock.
+// Liest zyklisch:
+//   config.json          (zentrale Konfiguration, jede Sekunde)
+//   data/table-games.csv (Spiele, jede Sekunde)
+//   data/table-teams.csv, data/table-players.csv (alle 5 s)
+// Die CSV-Dateien in data/ werden vom Sync-Skript (sync/load_data.py) geschrieben.
+// Gerendert wird nur, wenn sich der Dateiinhalt tatsaechlich geaendert hat.
 
 const PATHS = {
-    players: "controls/PlayerScores/output/generated/table-players.csv",
-    teams: "controls/PlayerScores/output/tables/table-teams.csv",
-    games: "controls/PlayerScores/output/tables/table-games.csv",
-    credits: "controls/table-credits.csv",
-    startTime: "controls/startTime.txt",
-    infoText: "controls/infographics.txt"
+    config: "config.json",
+    players: "data/table-players.csv",
+    teams: "data/table-teams.csv",
+    games: "data/table-games.csv"
 };
 
 const STATIC_RELOAD_INTERVAL = 5000;
@@ -30,6 +31,88 @@ async function loadIfChanged(key) {
     return { changed: true, text: text };
 }
 
+// Liest einen Wert ueber einen Punkt-Pfad ("spiel.spielzeitSekunden") aus einem Objekt.
+function readPath(source, path, fallback) {
+    let current = source;
+    const parts = path.split(".");
+    for (let i = 0; i < parts.length; i++) {
+        if (current === null || typeof current !== "object" || !(parts[i] in current)) {
+            return fallback;
+        }
+        current = current[parts[i]];
+    }
+    return current;
+}
+
+function readNumber(source, path, fallback) {
+    const value = Number(readPath(source, path, fallback));
+    if (!Number.isFinite(value) || value < 0) {
+        return fallback;
+    }
+    return value;
+}
+
+// Wandelt die Fehlermeldung von JSON.parse in eine Zeilenangabe um, soweit moeglich.
+function describeJsonError(text, err) {
+    const match = /position (\d+)/i.exec(String(err.message));
+    if (!match) {
+        return String(err.message);
+    }
+    const position = Number(match[1]);
+    const line = text.slice(0, position).split("\n").length;
+    return "Syntaxfehler in Zeile " + line;
+}
+
+function applyConfig(config) {
+    const title = String(readPath(config, "veranstaltung.titel", ""));
+    setText(byId("credits-title"), title);
+    if (title !== "") {
+        document.title = title + " - Scoreboard";
+    }
+
+    applyStartTime(Math.round(readNumber(config, "spiel.spielzeitSekunden", 0)));
+
+    AppState.configInfoText = String(readPath(config, "infotext", "")).trim();
+    renderInfoText();
+
+    AppState.settings.torDelayMs = readNumber(config, "anzeige.torlisteBlaetternSekunden", 10) * 1000;
+    AppState.settings.creditsDelayMs = readNumber(config, "anzeige.creditsBlaetternSekunden", 10) * 1000;
+
+    const credits = readPath(config, "credits", []);
+    const newCredits = Array.isArray(credits) ? credits.filter(function (c) {
+        return c && typeof c === "object" && String(c.name || "").trim() !== "";
+    }).map(function (c) {
+        return {
+            name: String(c.name).trim(),
+            gruppe: String(c.gruppe || "").trim(),
+            organisation: String(c.organisation || "").trim()
+        };
+    }) : [];
+
+    if (JSON.stringify(newCredits) !== JSON.stringify(AppState.credits)) {
+        AppState.credits = newCredits;
+        initCREListe();
+    }
+}
+
+async function loadConfig() {
+    const config = await loadIfChanged("config");
+    if (!config.changed) {
+        return;
+    }
+    let parsed = null;
+    try {
+        parsed = JSON.parse(config.text);
+    } catch (err) {
+        // Letzte gueltige Konfiguration bleibt aktiv, bis die Datei repariert ist.
+        AppState.configError = "config.json: " + describeJsonError(config.text, err);
+        console.error(AppState.configError);
+        return;
+    }
+    AppState.configError = "";
+    applyConfig(parsed);
+}
+
 async function loadStaticData() {
     if (staticBusy) {
         return;
@@ -40,7 +123,6 @@ async function loadStaticData() {
     try {
         const players = await loadIfChanged("players");
         const teams = await loadIfChanged("teams");
-        const credits = await loadIfChanged("credits");
 
         if (players.changed) {
             AppState.players = parseCSV(players.text);
@@ -49,10 +131,6 @@ async function loadStaticData() {
         if (teams.changed) {
             AppState.teams = parseCSV(teams.text);
             changed = true;
-        }
-        if (credits.changed) {
-            AppState.credits = parseCSV(credits.text);
-            initCREListe();
         }
 
         AppState.lastStaticOk = Date.now();
@@ -78,20 +156,12 @@ async function loadDynamicData() {
     let changed = false;
 
     try {
+        await loadConfig();
         const games = await loadIfChanged("games");
-        const timer = await loadIfChanged("startTime");
-        const info = await loadIfChanged("infoText");
 
         if (games.changed) {
             AppState.rawGames = parseCSV(games.text);
             changed = true;
-        }
-        if (timer.changed) {
-            applyStartTime(parseInt(timer.text, 10) || 0);
-        }
-        if (info.changed) {
-            AppState.fileInfoText = info.text.trim();
-            renderInfoText();
         }
 
         AppState.lastDynamicOk = Date.now();
@@ -110,7 +180,7 @@ async function loadDynamicData() {
 }
 
 // Verknuepft Spiele mit den Teamdaten. Spiele mit unbekannten Teams (z. B. Platzhalter wie
-// "Sieger Gruppe A") werden nicht mehr verworfen, sondern mit neutraler Farbe angezeigt.
+// "Sieger Gruppe A") werden nicht verworfen, sondern mit neutraler Farbe angezeigt.
 function buildGames() {
     const teamLookup = new Map();
     AppState.teams.forEach(function (t) {

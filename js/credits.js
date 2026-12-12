@@ -1,6 +1,6 @@
 // CREDITS
-// Liest controls/table-credits.csv (name, gruppe, organisation), sortiert nach Gruppe und
-// blaettert automatisch. Inhalte werden per DOM erzeugt statt per innerHTML, damit
+// Credits aus config.json (Abschnitt "credits": name, gruppe, organisation), sortiert nach
+// Gruppe; blaettert automatisch (Intervall: config.json, anzeige.creditsBlaetternSekunden). Inhalte werden per DOM erzeugt statt per innerHTML, damit
 // Sonderzeichen in der CSV kein HTML einschleusen koennen.
 
 let allCredits = [];
@@ -9,13 +9,12 @@ let currentPageCRE = 0;
 let creAutoInterval = null;
 
 const PAGE_SIZE_CRE = 14;
-const CRE_AUTO_DELAY = 10000;
 
 function startCREAutoplay() {
     stopCREAutoplay();
     currentPageCRE = 0;
     renderPageCRE();
-    creAutoInterval = setInterval(nextCREPage, CRE_AUTO_DELAY);
+    creAutoInterval = setInterval(nextCREPage, AppState.settings.creditsDelayMs);
 }
 
 function stopCREAutoplay() {

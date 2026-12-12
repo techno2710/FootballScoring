@@ -10,8 +10,13 @@ const AppState = {
     games: [],
     gameIndex: 0,
     mode: 0,
-    fileInfoText: "",
+    configInfoText: "",
     manualInfoText: "",
+    configError: "",
+    settings: {
+        torDelayMs: 10000,
+        creditsDelayMs: 10000
+    },
     lastStaticOk: 0,
     lastDynamicOk: 0,
     lastError: ""
@@ -138,7 +143,7 @@ function currentInfoText() {
     if (AppState.manualInfoText.trim() !== "") {
         return AppState.manualInfoText;
     }
-    return AppState.fileInfoText;
+    return AppState.configInfoText;
 }
 
 // Registriert einen Klick-Handler, falls das Element existiert.

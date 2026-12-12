@@ -1,5 +1,31 @@
 # Changelog
 
+## 2026-12 – Zentrale Konfiguration
+
+Alles, was ein Techniker eintragen muss, steht jetzt in **einer Datei: `config.json`** im Projektordner.
+
+| Vorher (verteilt auf 5 Dateien) | Jetzt in `config.json` |
+|---|---|
+| `controls/PlayerScores/config.json` → `inputFile` | `datenquellen.torschuetzen.url` |
+| fest im Python-Code: Spaltennamen `Spielername`, `Mannschaftsname`, `Toranzahl` | `datenquellen.torschuetzen.spalten` (frei wählbar) |
+| `controls/PlayerScores/config.json` → `externalTables` | `datenquellen.teams`, `datenquellen.spiele` |
+| `controls/PlayerScores/config.json` → `interval` | `datenquellen.syncIntervallSekunden` |
+| `controls/startTime.txt` | `spiel.spielzeitSekunden` |
+| `controls/infographics.txt` | `infotext` |
+| `controls/table-credits.csv` | `credits` (eine Zeile pro Person) |
+| fest in `index.html`: Credits-Titel | `veranstaltung.titel` |
+| fest im JS-Code: Blätterzeit Torliste/Credits | `anzeige.torlisteBlaetternSekunden`, `anzeige.creditsBlaetternSekunden` |
+
+- **Live-Übernahme:** Webseite liest `config.json` jede Sekunde, das Sync-Skript bei jedem Durchlauf. Neue URLs greifen ohne Neustart.
+- **Fehlertoleranz:** Bei einem Syntaxfehler bleiben in Webseite und Sync-Skript die letzten gültigen Werte aktiv. Das Panel zeigt „config.json: Syntaxfehler in Zeile N“, das Skript meldet Zeile und Spalte.
+- **Spalten-Mapping:** Fehlt eine Spalte im Google Sheet, nennt die Fehlermeldung die vorhandenen Spalten.
+- **Neue Ordnerstruktur:** `sync/` (Skript, `start-sync.bat`, `requirements.txt`) und `data/` (generierte CSVs). Der Ordner `controls/` entfällt.
+  - `controls/PlayerScores/load_scorers.py` → `sync/load_data.py`
+  - `controls/PlayerScores/start-script.bat` → `sync/start-sync.bat`
+  - `controls/PlayerScores/output/generated/table-players.csv` → `data/table-players.csv`
+  - `controls/PlayerScores/output/tables/table-*.csv` → `data/table-*.csv`
+- Verifikation: Testsuite um 9 Prüfungen für `config.json` erweitert (Infotext, Spielzeit, Titel, Credits live; Syntaxfehler mit Zeilenangabe, Beibehalten der letzten Werte, Wiederherstellung), 45/45 bestanden. Sync-Skript getestet mit abweichenden Spaltennamen sowie Syntaxfehler und Reparatur während des Laufs.
+
 ## 2026-12 – Überarbeitung
 
 Alle Punkte wurden mit einer automatisierten Browser-Testsuite (Headless-Chromium, 3840 × 1080, 36 Prüfungen, alle bestanden) sowie Vorher/Nachher-Screenshots verifiziert.

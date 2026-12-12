@@ -1,5 +1,5 @@
 // TORSCHUETZENLISTE
-// Blaettert automatisch alle 10 s um 15 Eintraege weiter und blendet sich nach der
+// Blaettert automatisch um 15 Eintraege weiter (Intervall: config.json, anzeige.torlisteBlaetternSekunden) und blendet sich nach der
 // letzten Seite selbst aus.
 
 let allPlayers = [];
@@ -8,13 +8,12 @@ let currentPageTOR = 0;
 let torAutoInterval = null;
 
 const PAGE_SIZE_TOR = 15;
-const TOR_AUTO_DELAY = 10000;
 
 function startTorAutoplay() {
     stopTorAutoplay();
     currentPageTOR = 0;
     renderPageTOR();
-    torAutoInterval = setInterval(nextTorPage, TOR_AUTO_DELAY);
+    torAutoInterval = setInterval(nextTorPage, AppState.settings.torDelayMs);
 }
 
 function stopTorAutoplay() {

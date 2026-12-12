@@ -1,0 +1,49 @@
+{
+  "_anleitung": "Einzige Datei, die ein Techniker bearbeiten muss. Aenderungen werden live uebernommen (Webseite nach ca. 1 s, Sync-Skript beim naechsten Durchlauf). Erklaerung aller Felder: README.md, Abschnitt 'Zentrale Konfiguration'.",
+  "veranstaltung": {
+    "titel": "SZ-Ybbs Fußballturnier 2025"
+  },
+  "spiel": {
+    "spielzeitSekunden": 480
+  },
+  "infotext": "INFOTEXT HIER EINTRAGEN!",
+  "datenquellen": {
+    "torschuetzen": {
+      "url": "https://docs.google.com/spreadsheets/d/1cOeSsuaEKApx5j-pXmKbCGRbh-Gh7LZ-fmYHnI7O0Uk/export?format=csv&gid=0",
+      "spalten": {
+        "spielername": "Spielername",
+        "mannschaft": "Mannschaftsname",
+        "tore": "Toranzahl"
+      }
+    },
+    "teams": "https://ybnwnfwhxsdygywbacju.supabase.co/storage/v1/object/public/tournament-exports/table-teams.csv",
+    "spiele": "https://ybnwnfwhxsdygywbacju.supabase.co/storage/v1/object/public/tournament-exports/table-games.csv",
+    "syncIntervallSekunden": 2
+  },
+  "anzeige": {
+    "torlisteBlaetternSekunden": 10,
+    "creditsBlaetternSekunden": 10
+  },
+  "credits": [
+    {"name": "Sebastian Zöchbauer", "gruppe": "Regie", "organisation": "HTL"},
+    {"name": "Fabian Jungwirth", "gruppe": "Regie", "organisation": "HTL"},
+    {"name": "Anna Müller", "gruppe": "Kamera", "organisation": "HAK"},
+    {"name": "Lukas Steiner", "gruppe": "Kamera", "organisation": "HTL"},
+    {"name": "Paul Wagner", "gruppe": "Kamera", "organisation": "HAK"},
+    {"name": "Miriam Leitner", "gruppe": "Ton", "organisation": "HAK"},
+    {"name": "Jonas Berger", "gruppe": "Ton", "organisation": "HTL"},
+    {"name": "Theresa Gruber", "gruppe": "Ton", "organisation": "HAK"},
+    {"name": "Daniel Hofer", "gruppe": "Licht", "organisation": "HTL"},
+    {"name": "Sarah Brandstetter", "gruppe": "Licht", "organisation": "HAK"},
+    {"name": "Florian Maier", "gruppe": "Licht", "organisation": "HTL"},
+    {"name": "Nina Fuchs", "gruppe": "Technik", "organisation": "HTL"},
+    {"name": "Kevin Baumgartner", "gruppe": "Technik", "organisation": "HAK"},
+    {"name": "Simon Koller", "gruppe": "Technik", "organisation": "HTL"},
+    {"name": "Laura Pichler", "gruppe": "Organisation", "organisation": "HAK"},
+    {"name": "Michael Auer", "gruppe": "Organisation", "organisation": "HTL"},
+    {"name": "Julia Weiss", "gruppe": "Organisation", "organisation": "HAK"},
+    {"name": "Mag. Peter Huber", "gruppe": "Betreuung", "organisation": "LEHRER"},
+    {"name": "Mag.a Karin Schmid", "gruppe": "Koordination", "organisation": "LEHRER"},
+    {"name": "DI Thomas Berger", "gruppe": "Technik", "organisation": "LEHRER"}
+  ]
+}
