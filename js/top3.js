@@ -1,20 +1,16 @@
-document.addEventListener("DOMContentLoaded", () => {
-    const btn = document.getElementById("toggle-top3");
-    const wrapper = document.querySelector(".anim-wrapper-top3");
+// TOP 3
+// Die drei Eingabefelder im Steuerpanel schreiben direkt auf das Podest.
+// top1 = Platz 1 (Gold, Mitte), top2 = Platz 2 (Silber, links), top3 = Platz 3 (Bronze, rechts).
 
-    btn.addEventListener("click", () => {
-        wrapper.classList.toggle("active-top3");
+document.addEventListener("DOMContentLoaded", function () {
+    [1, 2, 3].forEach(function (place) {
+        const input = byId("top" + place + "-in");
+        const output = byId("top" + place + "-out");
+        if (!input || !output) {
+            return;
+        }
+        input.addEventListener("input", function () {
+            setText(output, input.value);
+        });
     });
-});
-
-document.getElementById("top1-in").addEventListener("input", e => {
-    document.getElementById("top1-out").textContent = e.target.value;
-});
-
-document.getElementById("top2-in").addEventListener("input", e => {
-    document.getElementById("top2-out").textContent = e.target.value;
-});
-
-document.getElementById("top3-in").addEventListener("input", e => {
-    document.getElementById("top3-out").textContent = e.target.value;
 });

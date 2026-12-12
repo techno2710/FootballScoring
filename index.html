@@ -580,8 +580,8 @@
             </tr>
             <tr>
                 <td></td>
-                <td colspan="2" rowspan="2" class="bg-grey-2 anim-item-top3 group2"><div class="ellipse football-hak-htl-right fill-out text-align-left small-head-font" id="top1-out"></div></td>
-                <td colspan="2" rowspan="2" class="bg-grey-1 anim-item-top3 group2"><div class="ellipse football-hak-htl-right fill-out text-align-left small-head-font" id="top2-out"></div></td>
+                <td colspan="2" rowspan="2" class="bg-grey-2 anim-item-top3 group2"><div class="ellipse football-hak-htl-right fill-out text-align-left small-head-font" id="top2-out"></div></td>
+                <td colspan="2" rowspan="2" class="bg-grey-1 anim-item-top3 group2"><div class="ellipse football-hak-htl-right fill-out text-align-left small-head-font" id="top1-out"></div></td>
                 <td colspan="2" rowspan="2" class="bg-grey-3 anim-item-top3 group2"><div class="ellipse football-hak-htl-right fill-out text-align-left small-head-font" id="top3-out"></div></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
             </tr>
             <tr>
@@ -715,7 +715,7 @@
                 <td class="narrow-col anim-item-coming group2"><div class="circle gradient-borange" id="comingUp2Borg"></div></td>
             </tr>
             <tr>
-                <td class="narrow-col anim-item-coming group2"><div class="circle gradient-borange" id="comingUp3Aorg"></div></td>
+                <td class="narrow-col anim-item-coming group3"><div class="circle gradient-borange" id="comingUp3Aorg"></div></td>
                 <td colspan="2" class="anim-item-coming group3"><div class="ellipse football-hak-htl-right text-align-left" id="comingUp3Ateam">Mannschaft 3A</div></td>
                 <td class="narrow-col anim-item-coming group3"><div class="ellipse" id="vs3">VS</div></td>
                 <td colspan="2" class="anim-item-coming group3"><div class="ellipse football-hak-htl-left text-align-right" id="comingUp3Bteam">Mannschaft 3B</div></td>
@@ -774,111 +774,140 @@
     </div>
 </div>
 
+<!-- ===================== STEUERPANEL (x = 1920..3840) ===================== -->
 <div class="editor_view">
-        <div class="vorschau">
-            <table class="vorschau_table white-border">
-                <tr>
-                    <td id="out-scorebug-points-A"></td><td colspan="5" id="out-scorebug-name-A"></td>
-                </tr>
-                <tr>
-                    <td id="out-scorebug-points-B"></td><td colspan="5" id="out-scorebug-name-B"></td>
-                </tr>
-                <tr>
-                    <td class="gradient-white">i</td><td colspan="5"><span id="out-infotext"></span></td>
-                </tr>
-                <tr>
-                    <td colspan="2" id="out-timer"></td><td colspan="4" id="out-group"></td>
-                </tr>
-                <tr>
-                    <td colspan="2">TOP 3</td><td colspan="3" class="out-team-name"></td><td class="out-team-points"></td>
-                </tr>
-                <tr>
-                    <td colspan="2"><label><input type="text" placeholder="Rang1" id="top2-in"></label></td><td colspan="3" class="out-team-name"></td><td class="out-team-points"></td>
-                </tr>
-                <tr>
-                    <td colspan="2"><label><input type="text" placeholder="Rang2" id="top1-in"></label></td><td colspan="3" class="out-team-name"></td><td class="out-team-points"></td>
-                </tr>
-                <tr>
-                    <td colspan="2"><label><input type="text" placeholder="Rang3" id="top3-in"></label></td><td colspan="3" class="out-team-name"></td><td class="out-team-points"></td>
-                </tr>
-                <tr>
-                    <td id="out-mode" colspan="2">Modus</td><td colspan="3" class="out-team-name"></td><td class="out-team-points"></td>
-                </tr>
-                <tr>
-                    <td id="out-turnierbaum" class="gradient-red" colspan="2">Exec. Tunierbaum</td><td colspan="3" class="out-team-name"></td><td class="out-team-points"></td>
-                </tr>
-            </table>
+
+    <!-- Spalte 1: Spiel, Modus, Timer, Infotext -->
+    <section class="panel-col">
+        <h2 class="panel-title">Aktuelles Spiel</h2>
+        <div class="panel-card match-card">
+            <div class="match-row">
+                <div class="panel-circle" id="out-scorebug-points-A">-</div>
+                <div class="match-name" id="out-scorebug-name-A">-</div>
+            </div>
+            <div class="match-row">
+                <div class="panel-circle" id="out-scorebug-points-B">-</div>
+                <div class="match-name" id="out-scorebug-name-B">-</div>
+            </div>
+            <div class="match-position" id="out-game-position">-</div>
         </div>
-        <div class="button3">
-    <table class="buttons">
-        <tr>
-            <td><button class="button2 button-color-green" id="startBtn">Start</button></td>
-            <td><button class="button2 button-color-blue" id="scorebug-toggle">Scorebug ein/aus</button></td>
-            <td><button class="button2 button-color-blue" id="toggle-grouptable">Grup-Übersicht ein/aus</button></td>
-            <td><button class="button2 button-color-blue" id="infoToogle">Info ein/aus</button></td>
-            <td><button class="button2 button-color-blue" id="toggle-coming">Toggle Coming</button></td>
-        </tr>
-        <tr>
-            <td><button class="button2 button-color-green" id="stopBtn">Stopp</button></td>
-            <td><button class="button2 button-color-blue" id="endstandToggle">Endstand ein/aus</button></td>
-            <td><button class="button2 button-color-blue" id="toggle-grouptable-points">Grpoints ein/aus</button></td>
-            <td><button class="button2 button-color-blue" id="toggle-top3">Toogle TOP3</button></td>
-            <td><button class="button2 button-color-purple" id="next-game">Next-Game</button></td>
-        </tr>
-        <tr>
-            <td><button class="button2 danger button-color-green" id="resetBtn">Reset</button></td>
-            <td></td>
-            <td><button class="button2 button-color-blue" id="toggle-turnierbaum">Tunierbaum ein/aus</button></td>
-            <td><button class="button2 button-color-orange" id="changeMode">Switch Layout</button></td>
-            <td><button class="button2 button-color-purple" id="prev-game">Prev-Game</button></td>
-        </tr>
-        <tr>
-            <td><button class="button2 button-color-black" id="out-prev"><<</button></td>
-            <td><button class="button2 button-color-black" id="out-next">>></button></td>
-            <td><button class="button2 button-color-black" id="toggle-hold">Execute Tunierbaum</button></td>
-            <td><button class="button2 button-color-blue" id="toggle-tor">Torliste</button></td>
-            <td><button class="button2 button-color-blue" id="toggle-credits">Credits</button></td>
-        </tr>
-        <tr>
-            <td><button class="button2 button-color-blue" id="penalty-toggle">Elfmeter</button></td>
-            <td><button class="button2 button-color-blue" id="EBonusStart">EBonus ausfahren</button></td>
-            <td><button class="button2 button-color-red" id="EBonusA">EBonus +A</button></td>
-            <td><button class="button2 button-color-red" id="EBonusB">EBonus +B</button></td>
-            <td><button class="button2 button-color-red" id="EBonusR">EBonus RESET</button></td>
-        </tr>
-        <tr>
-            <td><button class="button2 button-color-red" id="Ea1">A1</button></td>
-            <td><button class="button2 button-color-red" id="Ea2">A2</button></td>
-            <td><button class="button2 button-color-red" id="Ea3">A3</button></td>
-            <td><button class="button2 button-color-red" id="Ea4">A4</button></td>
-            <td><button class="button2 button-color-red" id="Ea5">A5</button></td>
-        </tr>
-        <tr>
-            <td><button class="button2 button-color-red" id="Eb1">B1</button></td>
-            <td><button class="button2 button-color-red" id="Eb2">B2</button></td>
-            <td><button class="button2 button-color-red" id="Eb3">B3</button></td>
-            <td><button class="button2 button-color-red" id="Eb4">B4</button></td>
-            <td><button class="button2 button-color-red" id="Eb5">B5</button></td>
-        </tr>
-    </table>
+        <div class="btn-row">
+            <button class="pbtn pbtn-nav" id="prev-game">&#9664; Vorheriges</button>
+            <button class="pbtn pbtn-nav" id="next-game">Nächstes &#9654;</button>
         </div>
+
+        <h2 class="panel-title">Modus</h2>
+        <div class="btn-row">
+            <button class="pbtn pbtn-mode" data-mode="0">Regulär</button>
+            <button class="pbtn pbtn-mode mode-silver" data-mode="1">Kl. Finale</button>
+            <button class="pbtn pbtn-mode mode-gold" data-mode="2">Gr. Finale</button>
+        </div>
+
+        <h2 class="panel-title">Spielzeit</h2>
+        <div class="panel-timer" id="out-timer">00:00</div>
+        <div class="btn-row">
+            <button class="pbtn pbtn-go" id="startBtn">Start</button>
+            <button class="pbtn pbtn-stop" id="stopBtn">Stopp</button>
+            <button class="pbtn pbtn-neutral" id="resetBtn">Reset</button>
+        </div>
+        <div class="btn-row">
+            <button class="pbtn pbtn-small" id="timerMinus">&minus; 1 min</button>
+            <button class="pbtn pbtn-small" id="timerPlus">+ 1 min</button>
+        </div>
+
+        <h2 class="panel-title">Infotext</h2>
+        <div class="panel-card info-card"><span id="out-infotext"></span></div>
+        <div class="btn-row">
+            <input class="panel-input" type="text" id="info-override" placeholder="Manueller Infotext (überschreibt Datei)">
+            <button class="pbtn pbtn-small pbtn-fixed" id="info-override-clear">Leeren</button>
+        </div>
+        <div class="panel-status" id="out-status">Warte auf Daten ...</div>
+    </section>
+
+    <!-- Spalte 2: Einblendungen -->
+    <section class="panel-col">
+        <h2 class="panel-title">Einblendungen <span class="panel-hint">Leuchtend = LIVE</span></h2>
+        <div class="graphic-grid">
+            <button class="pbtn pbtn-graphic" data-graphic="scorebug">Scorebug</button>
+            <button class="pbtn pbtn-graphic" data-graphic="endstand">Endstand</button>
+            <button class="pbtn pbtn-graphic" data-graphic="info">Infotext</button>
+            <button class="pbtn pbtn-graphic" data-graphic="elfmeter">Elfmeter</button>
+            <button class="pbtn pbtn-graphic" data-graphic="coming">Coming up</button>
+            <button class="pbtn pbtn-graphic" data-graphic="groups">Gruppen</button>
+            <button class="pbtn pbtn-graphic" data-graphic="groupsPoints">Punktetabelle</button>
+            <button class="pbtn pbtn-graphic" data-graphic="tree">Turnierbaum</button>
+            <button class="pbtn pbtn-graphic" data-graphic="tor">Torschützen</button>
+            <button class="pbtn pbtn-graphic" data-graphic="credits">Credits</button>
+            <button class="pbtn pbtn-graphic" data-graphic="top3">TOP 3</button>
+            <button class="pbtn pbtn-danger" id="hide-all">Alles aus</button>
+        </div>
+        <p class="panel-note">Vollbild-Grafiken und die unteren Einblendungen (Endstand, Infotext, Elfmeter) schließen sich gegenseitig aus, damit nichts überlappt.</p>
+    </section>
+
+    <!-- Spalte 3: Elfmeter, Gruppenvorschau, TOP 3 -->
+    <section class="panel-col">
+        <h2 class="panel-title">Elfmeter <span class="panel-hint">Tippen: offen &rarr; Treffer &rarr; Fehlschuss</span></h2>
+        <div class="pen-grid">
+            <span class="pen-label">A</span>
+            <button class="pbtn pbtn-pen" data-pen="A1">1<span class="pen-state">offen</span></button>
+            <button class="pbtn pbtn-pen" data-pen="A2">2<span class="pen-state">offen</span></button>
+            <button class="pbtn pbtn-pen" data-pen="A3">3<span class="pen-state">offen</span></button>
+            <button class="pbtn pbtn-pen" data-pen="A4">4<span class="pen-state">offen</span></button>
+            <button class="pbtn pbtn-pen" data-pen="A5">5<span class="pen-state">offen</span></button>
+            <span class="pen-label">B</span>
+            <button class="pbtn pbtn-pen" data-pen="B1">1<span class="pen-state">offen</span></button>
+            <button class="pbtn pbtn-pen" data-pen="B2">2<span class="pen-state">offen</span></button>
+            <button class="pbtn pbtn-pen" data-pen="B3">3<span class="pen-state">offen</span></button>
+            <button class="pbtn pbtn-pen" data-pen="B4">4<span class="pen-state">offen</span></button>
+            <button class="pbtn pbtn-pen" data-pen="B5">5<span class="pen-state">offen</span></button>
+        </div>
+        <div class="btn-row">
+            <button class="pbtn pbtn-small" id="EBonusStart">Bonus <span id="out-bonus">+0 : +0</span></button>
+            <button class="pbtn pbtn-small" id="EBonusAminus">A &minus;</button>
+            <button class="pbtn pbtn-small" id="EBonusA">A +</button>
+            <button class="pbtn pbtn-small" id="EBonusBminus">B &minus;</button>
+            <button class="pbtn pbtn-small" id="EBonusB">B +</button>
+        </div>
+        <div class="btn-row">
+            <button class="pbtn pbtn-small pbtn-danger" id="EBonusR">Elfmeter komplett zurücksetzen</button>
+        </div>
+
+        <h2 class="panel-title">Gruppenvorschau</h2>
+        <div class="btn-row">
+            <button class="pbtn pbtn-small pbtn-fixed" id="out-prev">&#9664;</button>
+            <div class="panel-card group-title" id="out-group">-</div>
+            <button class="pbtn pbtn-small pbtn-fixed" id="out-next">&#9654;</button>
+        </div>
+        <table class="group-preview">
+            <tr><td class="out-team-name"></td><td class="out-team-points"></td></tr>
+            <tr><td class="out-team-name"></td><td class="out-team-points"></td></tr>
+            <tr><td class="out-team-name"></td><td class="out-team-points"></td></tr>
+            <tr><td class="out-team-name"></td><td class="out-team-points"></td></tr>
+            <tr><td class="out-team-name"></td><td class="out-team-points"></td></tr>
+            <tr><td class="out-team-name"></td><td class="out-team-points"></td></tr>
+        </table>
+
+        <h2 class="panel-title">TOP 3 Podest</h2>
+        <div class="top3-inputs">
+            <input class="panel-input" type="text" id="top1-in" placeholder="Platz 1">
+            <input class="panel-input" type="text" id="top2-in" placeholder="Platz 2">
+            <input class="panel-input" type="text" id="top3-in" placeholder="Platz 3">
+        </div>
+    </section>
 </div>
 
+<script src="js/core.js"></script>
 <script src="js/csvJSQL.js"></script>
-<script src="js/dataloader.js"></script>
 <script src="js/timer.js"></script>
-<script src="js/scorebug.js"></script>
+<script src="js/match.js"></script>
 <script src="js/elfmeter.js"></script>
-<script src="js/endstand.js"></script>
 <script src="js/turnierbaum.js"></script>
 <script src="js/grouptable.js"></script>
-<script src="js/infographic.js"></script>
 <script src="js/torschuetzenliste.js"></script>
 <script src="js/credits.js"></script>
 <script src="js/top3.js"></script>
-<script src="js/coming.js"></script>
-<script src="js/modes.js"></script>
-<script src="js/view.js"></script>
-
+<script src="js/graphics.js"></script>
+<script src="js/panel.js"></script>
+<script src="js/dataloader.js"></script>
 </body>
 </html>

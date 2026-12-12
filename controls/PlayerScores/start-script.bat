@@ -1,6 +1,16 @@
 @echo off
+chcp 65001 >nul
 cd /d "%~dp0"
 
-"C:\Users\htl\AppData\Local\Programs\Python\Python312\python.exe" load_scorers.py
+rem Python-Launcher "py" bevorzugen (Standard bei python.org-Installationen), sonst "python".
+where py >nul 2>nul
+if %errorlevel%==0 (
+    set "PY=py -3"
+) else (
+    set "PY=python"
+)
+
+%PY% -m pip install --disable-pip-version-check -q -r requirements.txt
+%PY% load_scorers.py
 
 pause

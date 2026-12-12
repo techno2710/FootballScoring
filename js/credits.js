@@ -1,35 +1,20 @@
+// CREDITS
+// Liest controls/table-credits.csv (name, gruppe, organisation), sortiert nach Gruppe und
+// blaettert automatisch. Inhalte werden per DOM erzeugt statt per innerHTML, damit
+// Sonderzeichen in der CSV kein HTML einschleusen koennen.
+
 let allCredits = [];
 let pagedCredits = [];
 let currentPageCRE = 0;
-
-const PAGE_SIZE_CRE = 15;
-const CRE_AUTO_DELAY = 10000;
-
 let creAutoInterval = null;
 
-document.addEventListener("DOMContentLoaded", () => {
-    const toggleBtn = document.getElementById("toggle-credits");
-    const wrapper = document.querySelector(".anim-wrapper-credits");
-
-    wrapper.classList.remove("active-credits");
-
-    toggleBtn.addEventListener("click", () => {
-        const active = wrapper.classList.toggle("active-credits");
-
-        if (active) {
-            startCREAutoplay();
-        } else {
-            stopCREAutoplay();
-        }
-    });
-});
+const PAGE_SIZE_CRE = 14;
+const CRE_AUTO_DELAY = 10000;
 
 function startCREAutoplay() {
     stopCREAutoplay();
-
     currentPageCRE = 0;
     renderPageCRE();
-
     creAutoInterval = setInterval(nextCREPage, CRE_AUTO_DELAY);
 }
 
@@ -39,102 +24,62 @@ function stopCREAutoplay() {
 }
 
 function nextCREPage() {
-    animateCREFade(() => {
-        if (currentPageCRE < pagedCredits.length - 1) {
-            currentPageCRE++;
-            renderPageCRE();
-        } else {
-            stopCREAutoplay();
-            document
-                .querySelector(".anim-wrapper-credits")
-                ?.classList.remove("active-credits");
-        }
+    if (currentPageCRE >= pagedCredits.length - 1) {
+        setGraphic("credits", false);
+        return;
+    }
+    animatePageFade(".anim-item-credits", function () {
+        currentPageCRE++;
+        renderPageCRE();
     });
 }
 
 function initCREListe() {
-    if (!Array.isArray(creditsTAB)) return;
-
-    allCredits = sortByKey(creditsTAB, "gruppe", "asc");
-    console.info(creditsTAB);
-    console.info(allCredits)
-
-    paginateCredits();
-    renderPageCRE();
-}
-
-function paginateCredits() {
+    allCredits = sortByKey(AppState.credits, "gruppe", "asc");
     pagedCredits = [];
-
     for (let i = 0; i < allCredits.length; i += PAGE_SIZE_CRE) {
         pagedCredits.push(allCredits.slice(i, i + PAGE_SIZE_CRE));
     }
-
-    console.info(pagedCredits);
-}
-
-function animateCREFade(callback) {
-    const items = document.querySelectorAll(
-        '.anim-item-credits[class*="group"]:not(.group0)'
-    );
-
-    items.forEach(el => el.classList.add("fade"));
-
-    setTimeout(callback, 300);
-
-    setTimeout(() => {
-        items.forEach(el => el.classList.remove("fade"));
-    }, 650);
+    if (currentPageCRE > pagedCredits.length - 1) {
+        currentPageCRE = 0;
+    }
+    renderPageCRE();
 }
 
 function renderPageCRE() {
     const wrapper = document.querySelector(".anim-wrapper-credits");
-    if (!wrapper || !pagedCredits[currentPageCRE]) return;
+    const page = pagedCredits[currentPageCRE] || [];
+    if (!wrapper) {
+        return;
+    }
 
-
-    const rows = wrapper.querySelectorAll("tr");
     let dataIndex = 0;
-
-    rows.forEach(row => {
+    wrapper.querySelectorAll("tr").forEach(function (row) {
         const circle = row.querySelector(".circle");
         const ellipse = row.querySelector(".ellipse");
+        // Die Titelzeile hat keinen Kreis und wird hier uebersprungen.
+        if (!circle || !ellipse) {
+            return;
+        }
 
-        if (!circle || !ellipse) return;
+        const person = page[dataIndex];
+        dataIndex++;
 
-        const person = pagedCredits[currentPageCRE][dataIndex];
-
-        // Reset
-        circle.classList.remove("gradient-blue", "gradient-orange", "gradient-borange", "invisible");
-        ellipse.classList.remove(
-            "football-hak-right",
-            "football-htl-right",
-            "football-hak-htl-right",
-            "invisible"
-        );
+        setVisible(circle, Boolean(person));
+        setVisible(ellipse, Boolean(person));
 
         if (!person) {
-            circle.classList.add("invisible");
-            ellipse.classList.add("invisible");
             ellipse.textContent = "";
             return;
         }
 
-        ellipse.innerHTML = person.name + " |&nbsp;<span class='bold'>" + person.gruppe + "</span>";
+        const nameNode = document.createTextNode(person.name + " | ");
+        const groupNode = document.createElement("span");
+        groupNode.className = "bold";
+        groupNode.textContent = person.gruppe;
+        ellipse.replaceChildren(nameNode, groupNode);
 
-        switch (person.organisation) {
-            case "HTL":
-                circle.classList.add("gradient-blue");
-                ellipse.classList.add("football-htl-right");
-                break;
-            case "HAK":
-                circle.classList.add("gradient-orange");
-                ellipse.classList.add("football-hak-right");
-                break;
-            default:
-                circle.classList.add("gradient-borange");
-                ellipse.classList.add("football-hak-htl-right");
-        }
-
-        dataIndex++;
+        setCircleClass(circle, orgCircleClass(person.organisation));
+        setBallClass(ellipse, person.organisation, "right");
     });
 }
