@@ -4,6 +4,8 @@
 // So bleiben mehrere offene Steuerungen (Touchscreen, Laptop, Tablet) und alle Overlays synchron.
 
 const PENALTY_LABELS = ["offen", "Treffer", "Fehlschuss"];
+// Kurzform fuer schmale Buttons (6 oder 7 Schuss), siehe control.css.
+const PENALTY_SHORT_LABELS = ["offen", "Tor", "Fehl"];
 const SLOT_LABELS = { lower: "unten", full: "Vollbild" };
 const INPUT_DEBOUNCE_MS = 300;
 const PREVIEW_STORAGE_KEY = "footballscoring.preview";
@@ -75,7 +77,7 @@ function timerAdjust(deltaSeconds) {
 }
 
 function cyclePenalty(side, index) {
-    if (!Control.state) {
+    if (!Control.state || index >= penaltyCount()) {
         return;
     }
     const shots = Control.state.penalties[side].slice();
@@ -102,11 +104,25 @@ function toggleBonusVisible() {
     sendPatch({ penalties: { bonusVisible: !Control.state.penalties.bonusVisible } });
 }
 
+// Aendert die Schussanzahl (3 bis 7). Schuesse ueber der neuen Anzahl setzt der Server auf "offen".
+function changePenaltyCount(delta) {
+    const target = Math.min(PENALTY_MAX_SHOTS, Math.max(PENALTY_MIN_SHOTS, penaltyCount() + delta));
+    if (target !== penaltyCount()) {
+        sendPatch({ penalties: { count: target } });
+    }
+}
+
+// Setzt alle Schuesse und den Bonus zurueck und stellt die Standardanzahl aus config.json ein.
 function resetPenalties() {
+    const empty = [];
+    for (let i = 0; i < PENALTY_MAX_SHOTS; i++) {
+        empty.push(0);
+    }
     sendPatch({
         penalties: {
-            A: [0, 0, 0, 0, 0],
-            B: [0, 0, 0, 0, 0],
+            count: AppState.settings.penaltyDefault,
+            A: empty,
+            B: empty.slice(),
             bonusA: 0,
             bonusB: 0
         }
@@ -184,17 +200,72 @@ function renderTimerDisplay() {
     setText(byId("timer-base"), "config.json: " + formatTime(AppState.settings.matchSeconds));
 }
 
+let builtPenaltyCount = 0;
+
+// Erzeugt das Raster der Schuss-Buttons fuer die aktuelle Anzahl (eine Zeile je Team).
+function buildPenaltyGrid(count) {
+    const grid = byId("pen-grid");
+    const children = [];
+    ["A", "B"].forEach(function (side) {
+        const label = document.createElement("span");
+        label.className = "pen-label";
+        label.textContent = side;
+        children.push(label);
+        for (let i = 1; i <= count; i++) {
+            const btn = document.createElement("button");
+            btn.className = "pbtn pbtn-pen";
+            btn.dataset.pen = side + i;
+            btn.dataset.state = "0";
+            btn.appendChild(document.createTextNode(String(i)));
+            const state = document.createElement("span");
+            state.className = "pen-state";
+            state.textContent = PENALTY_LABELS[0];
+            btn.appendChild(state);
+            const shortState = document.createElement("span");
+            shortState.className = "pen-state-short";
+            shortState.textContent = PENALTY_SHORT_LABELS[0];
+            btn.appendChild(shortState);
+            children.push(btn);
+        }
+    });
+    grid.style.setProperty("--pen-count", String(count));
+    grid.classList.toggle("pen-grid-dense", count >= 6);
+    grid.replaceChildren.apply(grid, children);
+    builtPenaltyCount = count;
+}
+
+function penaltyHits(penalties, side, count) {
+    let hits = penalties["bonus" + side];
+    for (let i = 0; i < count; i++) {
+        if (penalties[side][i] === 1) {
+            hits++;
+        }
+    }
+    return hits;
+}
+
 function renderPenalties() {
     if (!Control.state) {
         return;
     }
     const penalties = Control.state.penalties;
+    const count = penaltyCount();
+
+    if (count !== builtPenaltyCount) {
+        buildPenaltyGrid(count);
+    }
+    setText(byId("pen-count"), count);
+    byId("pen-count-minus").disabled = count <= PENALTY_MIN_SHOTS;
+    byId("pen-count-plus").disabled = count >= PENALTY_MAX_SHOTS;
+    setText(byId("pen-score"), penaltyHits(penalties, "A", count) + " : " + penaltyHits(penalties, "B", count));
+
     document.querySelectorAll("[data-pen]").forEach(function (btn) {
         const side = btn.dataset.pen.charAt(0);
-        const index = Number(btn.dataset.pen.charAt(1)) - 1;
+        const index = Number(btn.dataset.pen.slice(1)) - 1;
         const shot = penalties[side][index];
         btn.dataset.state = String(shot);
         setText(btn.querySelector(".pen-state"), PENALTY_LABELS[shot]);
+        setText(btn.querySelector(".pen-state-short"), PENALTY_SHORT_LABELS[shot]);
     });
     setText(byId("out-bonus"), "+" + penalties.bonusA + " : +" + penalties.bonusB);
     byId("EBonusStart").classList.toggle("is-live", penalties.bonusVisible);
@@ -436,10 +507,19 @@ function bindControls() {
         timerAdjust(60);
     });
 
-    document.querySelectorAll("[data-pen]").forEach(function (btn) {
-        btn.addEventListener("click", function () {
-            cyclePenalty(btn.dataset.pen.charAt(0), Number(btn.dataset.pen.charAt(1)) - 1);
-        });
+    // Ein Listener fuer das ganze Raster: die Buttons werden bei jeder Anzahl neu erzeugt.
+    byId("pen-grid").addEventListener("click", function (event) {
+        const btn = event.target.closest("[data-pen]");
+        if (!btn) {
+            return;
+        }
+        cyclePenalty(btn.dataset.pen.charAt(0), Number(btn.dataset.pen.slice(1)) - 1);
+    });
+    onClick("pen-count-minus", function () {
+        changePenaltyCount(-1);
+    });
+    onClick("pen-count-plus", function () {
+        changePenaltyCount(1);
     });
     onClick("EBonusStart", function () {
         toggleBonusVisible();
@@ -514,6 +594,7 @@ Page.onConnectionChanged = function () {
 
 document.addEventListener("DOMContentLoaded", function () {
     buildGraphicButtons();
+    buildPenaltyGrid(PENALTY_DEFAULT_SHOTS);
     bindControls();
     renderAllControls();
     renderGroupPreview();

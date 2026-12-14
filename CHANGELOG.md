@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12 – Einstellbare Schussanzahl beim Elfmeter (3 bis 7)
+
+- **Steuerung:** neue Zeile „Schüsse pro Team − n +“ in der Elfmeter-Karte (3 bis 7, an den Grenzen gesperrt). Das Raster der Schuss-Buttons passt sich an; bei 6 und 7 Schuss Kurzform „Tor“ / „Fehl“, damit die Beschriftung auch am Handy und im 4-Spalten-Layout passt. Neu: Zwischenstand „Treffer A : Treffer B“ (inkl. Bonus).
+- **Overlay:** 7 Kreise je Team im Markup; überzählige werden mit `display: none` aus dem Layout genommen. Die Grafik bleibt dadurch lückenlos und symmetrisch zur Bildmitte, der Bonus-Kreis rückt direkt an den letzten Schuss.
+- **Animation:** feste Verzögerungen pro Kreisnummer (`num1` … `num6`) ersetzt durch `--pen-delay`, berechnet aus der Anzahl: Schuss *i* nach (*i* − 1) × 0,1 s, Teamnamen mit dem letzten Schuss, Bonus direkt danach. Bei 5 Schuss identisch mit vorher (Position, Verzögerung, Farbe und Deckkraft aller 14 Elemente gegen `main` verglichen: 0 Abweichungen).
+- **Server:** `penalties.count` (3–7) im Zustand, Schuss-Arrays immer 7 lang; Schüsse über der Anzahl werden auf „offen“ gesetzt, damit sie beim späteren Erhöhen nicht wieder auftauchen. Ein gespeicherter Zustand der Vorversion (5 Schuss ohne `count`) wird übernommen.
+- **`config.json`:** neu `spiel.elfmeterSchuesse` (Standard 5): Startwert beim ersten Serverstart und Wert nach „Elfmeter zurücksetzen“.
+
+### Nebenbei behoben
+
+- **Datenstatus flackerte grün trotz Fehler:** Die Spiele-Schleife (jede Sekunde) und die Stammdaten-Schleife (alle 5 s) teilten sich eine Fehlervariable; ein erfolgreicher Stammdaten-Durchlauf löschte z. B. die Meldung „table-games.csv fehlt“ für bis zu eine Sekunde. Fehler werden jetzt je Schleife geführt. Gegenprobe: Der verschärfte Test (7 s lang alle 0,5 s prüfen) schlägt mit dem alten Dataloader fehl und besteht mit dem neuen.
+
+### Verifikation
+
+- `tests/browser_test.py`: alle Prüfungen bestanden, davon neu je Schussanzahl 3, 4, 5, 6, 7: Anzahl Buttons und Kreise, überzählige ohne Platzbedarf, Spiegelsymmetrie zur Bildmitte inkl. Bonus, gleiche Abstände bis zum Bonus, Staffelung der Animation, Verzögerung von Namen und Bonus, gemeinsame Endhöhe und volle Deckkraft nach der Animation, Beschriftungen ohne Überlauf. Außerdem: Grenzen 3/7 gesperrt, Verringern löscht wegfallende Schüsse, Zurücksetzen auf den Standard aus `config.json`, Buttonbreite und Beschriftung am Handy bei 7 Schuss.
+- `tests/test_sources.py`: 23/23.
+
 ## 2026-12 – Overlay und Steuerung als getrennte Seiten
 
 Die bisherige 3840 × 1080-Seite (`index.html`, links Overlay, rechts Panel) ist in zwei Seiten aufgeteilt, die ein lokaler Server verbindet.

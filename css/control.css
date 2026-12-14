@@ -440,10 +440,55 @@ body.offline .topbar-btn {
 }
 
 /* ---------- Elfmeter ---------- */
+/* Spaltenzahl = Schussanzahl (3 bis 7), von control.js als --pen-count gesetzt. */
 .pen-grid {
     display: grid;
-    grid-template-columns: 28px repeat(5, 1fr);
+    grid-template-columns: 28px repeat(var(--pen-count, 5), minmax(0, 1fr));
     gap: 6px;
+}
+
+/* Bei 6 und 7 Schuss etwas kompakter, damit die Buttons auch am Handy breit genug bleiben. */
+.pen-grid-dense {
+    gap: 4px;
+}
+
+.pen-grid-dense .pbtn-pen {
+    font-size: 19px;
+}
+
+/* Bei 6 oder 7 Schuss sind die Buttons schmal (Handy und 4-Spalten-Layout am Touchscreen):
+   Kurzform "Tor" / "Fehl" statt "Treffer" / "Fehlschuss". */
+.pen-grid-dense .pen-state {
+    display: none;
+}
+
+.pen-grid-dense .pen-state-short {
+    display: block;
+}
+
+.pen-score {
+    font-family: JetBrainsBold, ui-monospace, monospace;
+    font-size: 20px;
+    padding: 2px 12px;
+    border-radius: 8px;
+    background: var(--field);
+}
+
+.pen-count-row {
+    align-items: center;
+}
+
+.pen-count-label {
+    flex: 1 1 auto;
+    color: var(--muted);
+    font-size: 15px;
+}
+
+.pen-count-value {
+    flex: 0 0 48px !important;
+    text-align: center;
+    font-family: JetBrainsBold, ui-monospace, monospace;
+    font-size: 26px;
 }
 
 .pen-label {
@@ -466,10 +511,19 @@ body.offline .topbar-btn {
     font-size: 22px;
 }
 
-.pen-state {
+.pen-state,
+.pen-state-short {
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: clip;
     font-family: JetBrainsRegular, ui-monospace, monospace;
     font-size: 11px;
     opacity: 0.85;
+}
+
+.pen-state-short {
+    display: none;
 }
 
 .pbtn-pen[data-state="1"] {

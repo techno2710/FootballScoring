@@ -21,6 +21,7 @@ const AppState = {
     groupedTeams: {},
     settings: {
         matchSeconds: 0,
+        penaltyDefault: 5,
         torDelayMs: 10000,
         creditsDelayMs: 10000
     },
@@ -62,6 +63,23 @@ const GRAPHICS = {
 };
 
 const MODE_NAMES = ["Regulär", "Kleines Finale", "Großes Finale"];
+
+// Elfmeter: einstellbare Schussanzahl je Team (muss zu server/server.py passen).
+const PENALTY_MIN_SHOTS = 3;
+const PENALTY_MAX_SHOTS = 7;
+const PENALTY_DEFAULT_SHOTS = 5;
+
+// Aktuell eingestellte Schussanzahl aus dem Serverzustand.
+function penaltyCount() {
+    if (typeof Control === "undefined" || !Control.state) {
+        return PENALTY_DEFAULT_SHOTS;
+    }
+    const count = Number(Control.state.penalties.count);
+    if (!Number.isFinite(count)) {
+        return PENALTY_DEFAULT_SHOTS;
+    }
+    return Math.min(PENALTY_MAX_SHOTS, Math.max(PENALTY_MIN_SHOTS, Math.round(count)));
+}
 const GROUP_LETTERS = ["A", "B", "C", "D", "E", "F"];
 
 const CIRCLE_COLOR_CLASSES = [

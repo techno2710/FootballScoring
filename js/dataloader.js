@@ -21,6 +21,16 @@ const lastRaw = {};
 let staticBusy = false;
 let dynamicBusy = false;
 
+// Fehler je Ladeschleife getrennt halten: sonst loescht ein erfolgreicher Stammdaten-Durchlauf
+// (alle 5 s) die Fehlermeldung der Spiele-Schleife, und die Statusanzeige flackert grün,
+// obwohl z. B. table-games.csv fehlt.
+const loadErrors = { static: "", dynamic: "" };
+
+function setLoadError(source, message) {
+    loadErrors[source] = message;
+    AppState.lastError = loadErrors.dynamic || loadErrors.static;
+}
+
 // Laedt eine Datei und meldet, ob sich der Inhalt seit dem letzten Laden geaendert hat.
 async function loadIfChanged(key) {
     const text = await fetchText(PATHS[key]);
@@ -89,6 +99,8 @@ function applyConfig(config) {
     }
 
     AppState.settings.matchSeconds = Math.round(readNumber(config, "spiel.spielzeitSekunden", 0));
+    const shots = Math.round(readNumber(config, "spiel.elfmeterSchuesse", PENALTY_DEFAULT_SHOTS));
+    AppState.settings.penaltyDefault = Math.min(PENALTY_MAX_SHOTS, Math.max(PENALTY_MIN_SHOTS, shots));
     AppState.configInfoText = String(readPath(config, "infotext", "")).trim();
 
     AppState.settings.torDelayMs = readNumber(config, "anzeige.torlisteBlaetternSekunden", 10) * 1000;
@@ -150,9 +162,9 @@ async function loadStaticData() {
         }
 
         AppState.lastStaticOk = Date.now();
-        AppState.lastError = "";
+        setLoadError("static", "");
     } catch (err) {
-        AppState.lastError = String(err.message || err);
+        setLoadError("static", String(err.message || err));
         console.error("Fehler beim Laden der Stammdaten:", err);
     } finally {
         staticBusy = false;
@@ -182,9 +194,9 @@ async function loadDynamicData() {
         }
 
         AppState.lastDynamicOk = Date.now();
-        AppState.lastError = "";
+        setLoadError("dynamic", "");
     } catch (err) {
-        AppState.lastError = String(err.message || err);
+        setLoadError("dynamic", String(err.message || err));
         console.error("Fehler beim Laden der dynamischen Daten:", err);
     } finally {
         dynamicBusy = false;

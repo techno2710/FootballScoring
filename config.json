@@ -4,7 +4,8 @@
     "titel": "SZ-Ybbs Fußballturnier 2025"
   },
   "spiel": {
-    "spielzeitSekunden": 480
+    "spielzeitSekunden": 480,
+    "elfmeterSchuesse": 5
   },
   "infotext": "INFOTEXT HIER EINTRAGEN!",
   "datenquellen": {

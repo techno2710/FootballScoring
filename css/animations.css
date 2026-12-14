@@ -66,49 +66,30 @@
     opacity: 1;
 }
 
-/* Circle elements for each team should have classes like num1, num2... */
-/* Animate circles in as they become active */
-.anim-wrapper-elfmeter.active .circle-elfmeter.num1,
-.anim-wrapper-elfmeter.active .circle-elfmeter.num2,
-.anim-wrapper-elfmeter.active .circle-elfmeter.num3,
-.anim-wrapper-elfmeter.active .circle-elfmeter.num4,
-.anim-wrapper-elfmeter.active .circle-elfmeter.num5,
-.anim-wrapper-elfmeter.active .circle-elfmeter.num6
-{
-    transform: translateY(-50px);
-    opacity: 0;
-    transition: transform 0.5s ease, opacity 0.5s ease;
-}
-
-/* Staggered animation for Elfmeter circles by number */
-.anim-wrapper-elfmeter.active .circle-elfmeter.num1 {
-    transition-delay: 0s;
-    opacity: 1;
-}
-.anim-wrapper-elfmeter.active .circle-elfmeter.num2 {
-    transition-delay: 0.1s;
-    opacity: 1;
-}
-.anim-wrapper-elfmeter.active .circle-elfmeter.num3 {
-    transition-delay: 0.2s;
-    opacity: 1;
-}
-.anim-wrapper-elfmeter.active .circle-elfmeter.num4 {
-    transition-delay: 0.3s;
-    opacity: 1;
-}
-.anim-wrapper-elfmeter.active .circle-elfmeter.num5 {
-    transition-delay: 0.4s;
-    opacity: 1;
-}
-.anim-wrapper-elfmeter.active .circle-elfmeter.num6 {
-    transition-delay: 0.5s;
-    opacity: 1;
-}
-
+/* Kreise, Bonus und Teamnamen liegen ausgeblendet 150px unter dem Bildrand.
+   Eingeblendet werden nur Elemente mit .pen-shown (von elfmeter.js gesetzt: die eingestellte
+   Anzahl Schuesse, die Namen und - falls aktiv - der Bonus). Die Staffelung kommt aus
+   --pen-delay, das elfmeter.js aus der Schussanzahl berechnet:
+     Schuss i   -> (i - 1) x 0,1 s   (innen zuerst)
+     Teamnamen  -> wie der letzte Schuss
+     Bonus      -> direkt nach dem letzten Schuss
+   Bei 5 Schuss entspricht das exakt den frueheren festen Werten (0 / 0,1 / ... / 0,4 / 0,5 s).
+   Die Verzoegerung gilt nur beim Einblenden; beim Ausblenden fallen alle Kreise gleichzeitig. */
 .circle-elfmeter {
     transform: translateY(150px);
     transition: transform 0.5s ease, opacity 0.5s ease;
+}
+
+.anim-wrapper-elfmeter.active .circle-elfmeter.pen-shown {
+    transform: translateY(-50px);
+    opacity: 1;
+    transition-delay: var(--pen-delay, 0s);
+}
+
+/* Schuesse ueber der eingestellten Anzahl belegen keinen Platz, damit die Grafik ohne
+   Luecken mittig bleibt. */
+.circle-elfmeter.pen-unused {
+    display: none;
 }
 
 /* INFOGRAPHIC ANIMATIONS */

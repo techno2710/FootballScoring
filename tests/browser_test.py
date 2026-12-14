@@ -292,6 +292,110 @@ def main():
             check("Modus regulaer: Teamfarbe zurueck", "gradient-gold" not in cls(obs, "#scoreA"))
             ctl.click("#EBonusR")
 
+            # --- Elfmeter: Schussanzahl 3 bis 7 ---------------------------------
+            LABEL_OVERFLOW = """function () {
+                var overflowing = [];
+                document.querySelectorAll('#pen-grid .pen-state, #pen-grid .pen-state-short').forEach(function (label) {
+                    if (label.offsetParent !== null && label.scrollWidth > label.clientWidth + 1) {
+                        overflowing.push(label.parentElement.dataset.pen + ':' + label.textContent);
+                    }
+                });
+                return overflowing;
+            }"""
+            PEN_GEOMETRY = """function () {
+                function info(id) {
+                    var el = document.getElementById(id);
+                    var cs = getComputedStyle(el);
+                    var r = el.getBoundingClientRect();
+                    return { shown: cs.display !== 'none', cx: r.left + r.width / 2, top: Math.round(r.top),
+                             delay: parseFloat(cs.transitionDelay), opacity: parseFloat(cs.opacity) };
+                }
+                var result = { A: [], B: [] };
+                for (var i = 1; i <= 7; i++) {
+                    result.A.push(info('circleA' + i));
+                    result.B.push(info('circleB' + i));
+                }
+                result.bonusA = info('circleAB');
+                result.bonusB = info('circleBB');
+                result.nameA = info('elfmeterA');
+                return result;
+            }"""
+            def api_patch(body):
+                request = urllib.request.Request(base + "/api/patch", data=json.dumps(body).encode(), method="POST")
+                urllib.request.urlopen(request)
+
+            # Bonus eindeutig einschalten (nicht umschalten: er kann aus frueheren Schritten an sein).
+            # Treffer und Fehlschuss setzen: "Fehlschuss" ist die laengste Beschriftung.
+            api_patch({"penalties": {"bonusVisible": True, "A": [1, 2, 0, 0, 0, 0, 0], "B": [2, 1, 0, 0, 0, 0, 0]}})
+            ctl.click("[data-graphic=elfmeter]")
+            wait(400)
+            for _ in range(2):
+                ctl.click("#pen-count-minus")
+                wait(250)
+            check("Schussanzahl: Minus bei 3 gesperrt", ctl.evaluate("function () { return document.getElementById('pen-count-minus').disabled; }"))
+            for count in range(3, 8):
+                if count > 3:
+                    ctl.click("#pen-count-plus")
+                ctl.wait_for_timeout(1500)
+                buttons = ctl.evaluate("function () { return document.querySelectorAll('#pen-grid [data-pen^=A]').length; }")
+                geo = obs.evaluate(PEN_GEOMETRY)
+                shown_a = [c for c in geo["A"] if c["shown"]]
+                shown_b = [c for c in geo["B"] if c["shown"]]
+                label = f"Elfmeter {count} Schuss"
+                check(f"{label}: Steuerung zeigt {count} Buttons je Team und die Anzahl",
+                      buttons == count and txt(ctl, "#pen-count") == str(count), (buttons, txt(ctl, "#pen-count")))
+                check(f"{label}: Overlay zeigt genau {count} Kreise je Team, Rest ohne Platzbedarf",
+                      all(c["shown"] == (i < count) for i, c in enumerate(geo["A"]))
+                      and all(c["shown"] == (i < count) for i, c in enumerate(geo["B"])), (len(shown_a), len(shown_b)))
+                mirrored = all(abs(geo["A"][i]["cx"] + geo["B"][i]["cx"] - 1920) < 1 for i in range(count))
+                bonus_mirrored = abs(geo["bonusA"]["cx"] + geo["bonusB"]["cx"] - 1920) < 1
+                check(f"{label}: spiegelsymmetrisch zur Bildmitte (inkl. Bonus)", mirrored and bonus_mirrored,
+                      [(round(geo["A"][i]["cx"]), round(geo["B"][i]["cx"])) for i in range(count)])
+                steps = [round(geo["B"][i + 1]["cx"] - geo["B"][i]["cx"], 1) for i in range(count - 1)]
+                steps.append(round(geo["bonusB"]["cx"] - geo["B"][count - 1]["cx"], 1))
+                check(f"{label}: lueckenlos, gleicher Abstand bis zum Bonus", len(set(steps)) == 1, steps)
+                delays = [round(geo["A"][i]["delay"], 2) for i in range(count)]
+                expected_delays = [round(i * 0.1, 2) for i in range(count)]
+                check(f"{label}: Animation gestaffelt von innen nach aussen", delays == expected_delays, delays)
+                check(f"{label}: Namen mit letztem Schuss, Bonus direkt danach",
+                      round(geo["nameA"]["delay"], 2) == round((count - 1) * 0.1, 2)
+                      and round(geo["bonusA"]["delay"], 2) == round(count * 0.1, 2),
+                      (geo["nameA"]["delay"], geo["bonusA"]["delay"]))
+                tops = set(c["top"] for c in shown_a + shown_b) | {geo["bonusA"]["top"], geo["bonusB"]["top"]}
+                opaque = all(c["opacity"] == 1 for c in shown_a + shown_b)
+                check(f"{label}: nach der Animation alle Kreise auf einer Hoehe und sichtbar", len(tops) == 1 and opaque, tops)
+                overflow = ctl.evaluate(LABEL_OVERFLOW)
+                check(f"{label}: Beschriftungen passen in die Buttons (1920 x 1080)", not overflow, overflow)
+                if shots:
+                    obs.screenshot(path=str(shots / f"overlay_elfmeter_{count}.png"), clip={"x": 300, "y": 840, "width": 1320, "height": 240})
+            check("Schussanzahl: Plus bei 7 gesperrt", ctl.evaluate("function () { return document.getElementById('pen-count-plus').disabled; }"))
+            ctl.click("[data-pen=A7]")
+            wait(400)
+            check("Elfmeter 7 Schuss: Schuss 7 trifft im Overlay", "gradient" in cls(obs, "#circleA7"))
+            ctl.click("#pen-count-minus")
+            wait(400)
+            ctl.click("#pen-count-plus")
+            wait(400)
+            check("Reduzieren loescht Schuss 7, Erhoehen zeigt ihn wieder offen",
+                  server.state()["state"]["penalties"]["A"][6] == 0 and "gradient" not in cls(obs, "#circleA7"))
+            ctl.set_viewport_size({"width": 390, "height": 844})
+            ctl.wait_for_timeout(500)
+            narrow = ctl.evaluate("function () { return Math.min.apply(null, Array.from(document.querySelectorAll('#pen-grid [data-pen]')).map(function (b) { return b.getBoundingClientRect().width; })); }")
+            check("Handy, 7 Schuss: Buttons mindestens 40 px breit", narrow >= 40, narrow)
+            ctl.click("[data-pen=B1]")
+            ctl.click("[data-pen=B1]")
+            ctl.wait_for_timeout(400)
+            overflow = ctl.evaluate(LABEL_OVERFLOW)
+            check("Handy, 7 Schuss: Beschriftungen passen in die Buttons (inkl. Fehlschuss)", not overflow, overflow)
+            ctl.set_viewport_size({"width": 1920, "height": 1080})
+            ctl.click("#EBonusR")
+            wait(500)
+            check("Zuruecksetzen: Standardanzahl aus config.json (5), alle offen",
+                  txt(ctl, "#pen-count") == "5" and server.state()["state"]["penalties"]["A"] == [0] * 7)
+            api_patch({"penalties": {"bonusVisible": False}})
+            ctl.click("[data-graphic=elfmeter]")
+            wait(400)
+
             # --- Spielwechsel / Coming up ------------------------------------
             count = ctl.evaluate("function () { return AppState.games.length; }")
             server_patch = {"gameIndex": count - 2}
@@ -394,8 +498,14 @@ def main():
             check("CSV: Feld mit Komma", txt(obs, "#teamA") == "Team, mit Komma", txt(obs, "#teamA"))
             fault_phase["active"] = True
             games_file.unlink()
-            wait(2500)
-            check("Fehlende Spieldatei: Daten-Status rot", "is-error" in chip(ctl, "data"))
+            wait(2000)
+            # Ueber mehr als einen Stammdaten-Durchlauf (alle 5 s) beobachten: die Anzeige darf
+            # zwischendurch nicht gruen werden.
+            samples = []
+            for _ in range(14):
+                samples.append("is-error" in chip(ctl, "data"))
+                ctl.wait_for_timeout(500)
+            check("Fehlende Spieldatei: Daten-Status bleibt 7 s durchgehend rot", all(samples), samples)
             write_games([])
             wait(2000)
             fault_phase["active"] = False
