@@ -1,2 +1,3 @@
 pandas>=2.0
-keyboard>=0.13
+certifi>=2023.7.22
+keyboard>=0.13; sys_platform == "win32"
