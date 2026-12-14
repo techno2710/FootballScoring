@@ -736,25 +736,30 @@
         <div class="elfmeter-wrapper">
             <div class="team-score-elfmeter">
                 <div class="team-circles-elfmeter">
-                    <!-- Team A circles -->
-                    <div class="circle circle-elfmeter gradient-borange" id="circleAB">+0</div>
-                    <div class="circle circle-elfmeter num5" id="circleA5">5</div>
-                    <div class="circle circle-elfmeter num4" id="circleA4">4</div>
-                    <div class="circle circle-elfmeter num3" id="circleA3">3</div>
-                    <div class="circle circle-elfmeter num2" id="circleA2">2</div>
-                    <div class="circle circle-elfmeter num1" id="circleA1">1</div>
-                    <span style="width:50px;"></span> <!-- spacing between A and B -->
-                    <!-- Team B circles -->
-                    <div class="circle circle-elfmeter num1" id="circleB1">1</div>
-                    <div class="circle circle-elfmeter num2" id="circleB2">2</div>
-                    <div class="circle circle-elfmeter num3" id="circleB3">3</div>
-                    <div class="circle circle-elfmeter num4" id="circleB4">4</div>
-                    <div class="circle circle-elfmeter num5" id="circleB5">5</div>
-                    <div class="circle circle-elfmeter gradient-borange" id="circleBB">+0</div>
+                    <!-- Team A: Bonus aussen, Schuss 1 innen. Es gibt immer 7 Kreise je Team;
+                         elfmeter.js blendet die ueber die eingestellte Anzahl hinaus aus (3 bis 7). -->
+                    <div class="circle circle-elfmeter pen-bonus" id="circleAB">+0</div>
+                    <div class="circle circle-elfmeter pen-shot" data-shot="7" id="circleA7">7</div>
+                    <div class="circle circle-elfmeter pen-shot" data-shot="6" id="circleA6">6</div>
+                    <div class="circle circle-elfmeter pen-shot" data-shot="5" id="circleA5">5</div>
+                    <div class="circle circle-elfmeter pen-shot" data-shot="4" id="circleA4">4</div>
+                    <div class="circle circle-elfmeter pen-shot" data-shot="3" id="circleA3">3</div>
+                    <div class="circle circle-elfmeter pen-shot" data-shot="2" id="circleA2">2</div>
+                    <div class="circle circle-elfmeter pen-shot" data-shot="1" id="circleA1">1</div>
+                    <span class="pen-spacer"></span>
+                    <!-- Team B: Schuss 1 innen, Bonus aussen -->
+                    <div class="circle circle-elfmeter pen-shot" data-shot="1" id="circleB1">1</div>
+                    <div class="circle circle-elfmeter pen-shot" data-shot="2" id="circleB2">2</div>
+                    <div class="circle circle-elfmeter pen-shot" data-shot="3" id="circleB3">3</div>
+                    <div class="circle circle-elfmeter pen-shot" data-shot="4" id="circleB4">4</div>
+                    <div class="circle circle-elfmeter pen-shot" data-shot="5" id="circleB5">5</div>
+                    <div class="circle circle-elfmeter pen-shot" data-shot="6" id="circleB6">6</div>
+                    <div class="circle circle-elfmeter pen-shot" data-shot="7" id="circleB7">7</div>
+                    <div class="circle circle-elfmeter pen-bonus" id="circleBB">+0</div>
                 </div>
                 <div class="team-names-elfmeter">
-                    <div class="ellipse ellipse-left football-hak-htl-right text-align-left circle-elfmeter num5 team-names-elfmeter left" id="elfmeterA">Team A</div>
-                    <div class="ellipse ellipse-right football-hak-htl-left text-align-right circle-elfmeter num5 right team-names-elfmeter right" id="elfmeterB">Team B</div>
+                    <div class="ellipse ellipse-left football-hak-htl-right text-align-left circle-elfmeter pen-name team-names-elfmeter left" id="elfmeterA">Team A</div>
+                    <div class="ellipse ellipse-right football-hak-htl-left text-align-right circle-elfmeter pen-name right team-names-elfmeter right" id="elfmeterB">Team B</div>
                 </div>
             </div>
         </div>

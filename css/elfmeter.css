@@ -13,6 +13,12 @@
     justify-content: center;
 }
 
+/* Abstand zwischen den Kreisen von Team A und Team B (Mittellinie liegt genau dazwischen). */
+.pen-spacer {
+    width: 50px;
+    flex: 0 0 50px;
+}
+
 .team-names-elfmeter{
     display: flex;
     gap: 50px;

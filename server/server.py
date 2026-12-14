@@ -48,6 +48,11 @@ GRAPHIC_KEYS = [
     "groupsPoints", "tree", "tor", "credits", "top3"
 ]
 
+# Elfmeter: einstellbare Schussanzahl je Team; die Arrays haben immer MAX_SHOTS Eintraege.
+MIN_SHOTS = 3
+MAX_SHOTS = 7
+DEFAULT_SHOTS = 5
+
 DEFAULT_STATE = {
     "graphics": {key: False for key in GRAPHIC_KEYS},
     "gameIndex": 0,
@@ -56,8 +61,9 @@ DEFAULT_STATE = {
     # reference = Serverzeit (ms), zu der "remaining" galt; nur relevant, wenn running.
     "timer": {"running": False, "remaining": None, "reference": 0},
     "penalties": {
-        "A": [0, 0, 0, 0, 0],
-        "B": [0, 0, 0, 0, 0],
+        "count": DEFAULT_SHOTS,
+        "A": [0] * MAX_SHOTS,
+        "B": [0] * MAX_SHOTS,
         "bonusA": 0,
         "bonusB": 0,
         "bonusVisible": False
@@ -119,13 +125,19 @@ def sanitize(state):
         if clean["timer"]["remaining"] is None:
             clean["timer"]["running"] = False
 
+    clean["penalties"]["count"] = DEFAULT_SHOTS
     penalties = state.get("penalties")
     if isinstance(penalties, dict):
+        count = _as_int(penalties.get("count", DEFAULT_SHOTS), MIN_SHOTS, MAX_SHOTS, DEFAULT_SHOTS)
+        clean["penalties"]["count"] = count
         for side in ("A", "B"):
             values = penalties.get(side)
             if isinstance(values, list):
-                padded = (list(values) + [0] * 5)[:5]
-                clean["penalties"][side] = [_as_int(v, 0, 2, 0) for v in padded]
+                padded = (list(values) + [0] * MAX_SHOTS)[:MAX_SHOTS]
+                shots = [_as_int(v, 0, 2, 0) for v in padded]
+                # Schuesse jenseits der eingestellten Anzahl sind immer "offen", damit beim
+                # spaeteren Erhoehen keine alten Ergebnisse wieder auftauchen.
+                clean["penalties"][side] = [shot if index < count else 0 for index, shot in enumerate(shots)]
         clean["penalties"]["bonusA"] = _as_int(penalties.get("bonusA"), 0, 99, 0)
         clean["penalties"]["bonusB"] = _as_int(penalties.get("bonusB"), 0, 99, 0)
         clean["penalties"]["bonusVisible"] = bool(penalties.get("bonusVisible", False))
@@ -355,15 +367,21 @@ class Server(http.server.ThreadingHTTPServer):
 # Start
 # ---------------------------------------------------------------------------
 
-def read_server_config():
+def read_config():
     try:
         text = (PROJECT_DIR / "config.json").read_text(encoding="utf-8-sig")
         config = lenient_json_loads(text)
-        section = config.get("server", {})
-        if isinstance(section, dict):
-            return section
+        if isinstance(config, dict):
+            return config
     except (OSError, ValueError) as exc:
         log(f"config.json nicht lesbar ({exc}), verwende Standardwerte.")
+    return {}
+
+
+def config_section(config, name):
+    section = config.get(name, {})
+    if isinstance(section, dict):
+        return section
     return {}
 
 
@@ -380,7 +398,12 @@ def lan_addresses():
 
 
 def main():
-    section = read_server_config()
+    global DEFAULT_SHOTS
+    config = read_config()
+    section = config_section(config, "server")
+    # Standard-Schussanzahl fuer einen neuen Zustand (ohne gespeicherte Datei).
+    DEFAULT_SHOTS = _as_int(config_section(config, "spiel").get("elfmeterSchuesse", 5), MIN_SHOTS, MAX_SHOTS, 5)
+    DEFAULT_STATE["penalties"]["count"] = DEFAULT_SHOTS
     default_port = _as_int(section.get("port", 8080), 1, 65535, 8080)
     network = bool(section.get("netzwerkfreigabe", False))
 

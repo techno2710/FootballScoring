@@ -130,7 +130,8 @@ oder auf GitHub „Code → Download ZIP“ und entpacken. Der Pfad sollte **kei
     "titel": "SZ-Ybbs Fußballturnier 2025"
   },
   "spiel": {
-    "spielzeitSekunden": 480
+    "spielzeitSekunden": 480,
+    "elfmeterSchuesse": 5
   },
   "infotext": "INFOTEXT HIER EINTRAGEN!",
   "datenquellen": {
@@ -165,6 +166,7 @@ oder auf GitHub „Code → Download ZIP“ und entpacken. Der Pfad sollte **kei
 |---|---|---|
 | `veranstaltung.titel` | Überschrift der Credits und Titel des Browser-Tabs | Webseite |
 | `spiel.spielzeitSekunden` | Startwert des Timers (480 = 8 min). Wird nur übernommen, solange der Timer nicht läuft. | Webseite |
+| `spiel.elfmeterSchuesse` | Standard-Schussanzahl pro Team beim Elfmeterschießen (3 bis 7). Gilt beim ersten Serverstart und bei jedem „Elfmeter zurücksetzen“; während des Turniers lässt sich die Anzahl in der Steuerung jederzeit ändern. | Steuerung, Server |
 | `infotext` | Text der Info-Einblendung. Kann in der Steuerung temporär überschrieben werden. | Webseite |
 | `datenquellen.torschuetzen.url` | CSV-Export-Link des Google Sheets. Das Sheet muss per Link lesbar sein („Jeder mit dem Link: Betrachter“). `gid` = ID des Tabellenblatts (in der Sheet-URL hinter `#gid=`). | Sync-Skript |
 | `datenquellen.torschuetzen.spalten` | Wie die Spalten **im Google Sheet** heißen. Heißt die Spalte dort z. B. „Tore“, trägt man bei `"tore"` den Wert `"Tore"` ein. | Sync-Skript |
@@ -391,10 +393,14 @@ Jeder Button schaltet eine Grafik ein bzw. aus. **Rot mit „LIVE“** = im Stre
 
 | Element | Funktion |
 |---|---|
-| A1 – A5, B1 – B5 | Jeder Tipp schaltet weiter: **offen** (grau) → **Treffer** (grün, im Overlay Teamfarbe bzw. Silber/Gold) → **Fehlschuss** (rot) → offen. |
-| Bonus +x : +y | Blendet die Bonus-Kreise (Schüsse ab dem 6.) im Overlay ein/aus; rot, wenn sichtbar. |
+| Stand (oben rechts) | Treffer je Team inklusive Bonus, z. B. „3 : 2“ |
+| Schüsse pro Team − / + | Anzahl der Schüsse je Team, **3 bis 7**. Wirkt sofort im Overlay: Die Kreise ordnen sich ohne Lücken mittig an, die Einblend-Animation passt sich an. Beim Verringern werden die wegfallenden Schüsse auf „offen“ gesetzt. |
+| A1 … B7 | Ein Button je Schuss. Jeder Tipp schaltet weiter: **offen** (grau) → **Treffer** (grün, im Overlay Teamfarbe bzw. Silber/Gold) → **Fehlschuss** (rot) → offen. Bei 6 oder 7 Schuss steht auf den Buttons die Kurzform „Tor“ / „Fehl“. |
+| Bonus +x : +y | Blendet die Bonus-Kreise (Sudden Death nach den regulären Schüssen) im Overlay ein/aus; rot, wenn sichtbar. |
 | A − / A + / B − / B + | Zähler der Bonus-Treffer |
-| Elfmeter zurücksetzen | Alle zehn Schüsse auf „offen“, Bonus auf +0. **Vor jedem neuen Elfmeterschießen drücken.** |
+| Elfmeter zurücksetzen | Alle Schüsse auf „offen“, Bonus auf +0, Schussanzahl auf `spiel.elfmeterSchuesse` aus `config.json`. **Vor jedem neuen Elfmeterschießen drücken.** |
+
+**Animation im Overlay:** Die Kreise gleiten von innen nach außen gestaffelt ein (Schuss *i* nach (*i* − 1) × 0,1 s), die Teamnamen gemeinsam mit dem letzten Schuss, der Bonus direkt danach. Bei 5 Schuss entspricht das exakt der bisherigen Animation.
 
 ### Infotext und TOP 3
 
@@ -414,7 +420,7 @@ Vorschau der Gruppentabellen in der Steuerung (◀ ▶ blättert); ausgeschieden
 2. **Nächstes ▶** bis das richtige Spiel aktiv ist, **Scorebug** einblenden, **Reset**, **Start** beim Anpfiff.
 3. Tore werden im Backend eingetragen und erscheinen automatisch (≤ 3 s Verzögerung).
 4. Abpfiff: **Stopp**, **Endstand** einblenden.
-5. Bei Gleichstand in der K.-o.-Phase: **Elfmeter zurücksetzen**, **Elfmeter** einblenden, Schüsse antippen.
+5. Bei Gleichstand in der K.-o.-Phase: **Elfmeter zurücksetzen**, ggf. die Schussanzahl anpassen, **Elfmeter** einblenden, Schüsse antippen.
 6. Für Finalspiele vorher **Kl. Finale** bzw. **Gr. Finale** wählen, danach zurück auf **Regulär**.
 
 ## 6. Datenformate
@@ -494,7 +500,7 @@ Alles Inhaltliche (Titel, Zeiten, Texte, Credits, Datenquellen) steht in `config
 python3 -m unittest discover tests        # Windows: py -3 -m unittest discover tests
 ```
 
-**Browser-Funktionstest** von Overlay und Steuerung (startet einen eigenen Server mit einer Kopie des Projekts; ändert nichts an `data/` oder `config.json`). Prüft u. a. Einblendungen und Ausschluss, Synchronität zweier Steuerungen, Timer, Elfmeter, Turnierbaum, Neuladen des Overlays, Serverneustart, Datenfehler und das Layout auf Touchscreen, Tablet und Handy:
+**Browser-Funktionstest** von Overlay und Steuerung (startet einen eigenen Server mit einer Kopie des Projekts; ändert nichts an `data/` oder `config.json`). Prüft u. a. Einblendungen und Ausschluss, Synchronität zweier Steuerungen, Timer, Elfmeter (jede Schussanzahl von 3 bis 7 mit Layout und Animation), Turnierbaum, Neuladen des Overlays, Serverneustart, Datenfehler und das Layout auf Touchscreen, Tablet und Handy:
 
 ```bash
 python3 -m pip install playwright pandas
