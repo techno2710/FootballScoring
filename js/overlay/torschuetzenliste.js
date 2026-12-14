@@ -23,7 +23,8 @@ function stopTorAutoplay() {
 
 function nextTorPage() {
     if (currentPageTOR >= pagedPlayers.length - 1) {
-        setGraphic("tor", false);
+        // Letzte Seite gezeigt: Grafik fuer alle Seiten ausblenden (Steuerung zeigt dann "AUS").
+        sendPatch({ graphics: { tor: false } });
         return;
     }
     animatePageFade(".anim-item-tor", function () {

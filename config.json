@@ -20,6 +20,10 @@
     "spiele": "https://ybnwnfwhxsdygywbacju.supabase.co/storage/v1/object/public/tournament-exports/table-games.csv",
     "syncIntervallSekunden": 2
   },
+  "server": {
+    "port": 8080,
+    "netzwerkfreigabe": false
+  },
   "anzeige": {
     "torlisteBlaetternSekunden": 10,
     "creditsBlaetternSekunden": 10

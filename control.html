@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#14161b">
+    <title>Scoreboard Steuerung</title>
+    <link rel="icon" href="data:,">
+    <!-- Steuerung: responsive, laeuft in jedem Browser-Tab (auch Tablet/Handy bei aktivierter
+         Netzwerkfreigabe). Steuert overlay.html ueber den Server (server/server.py). -->
+    <link rel="stylesheet" href="css/control.css">
+    <!-- base.css nach control.css, damit die Farbverlaeufe die Grundfarbe der Kreise ueberschreiben. -->
+    <link rel="stylesheet" href="css/base.css">
+</head>
+<body>
+
+<header class="topbar">
+    <div class="brand">
+        <span class="brand-title" id="event-title">Scoreboard</span>
+        <span class="brand-sub">Steuerung</span>
+    </div>
+    <div class="chips">
+        <span class="chip" id="chip-server" title="Verbindung zum Server">Server</span>
+        <span class="chip" id="chip-overlay" title="Verbundene Overlays (OBS-Browserquellen)">Overlay</span>
+        <span class="chip" id="chip-data" title="Daten aus config.json und data/">Daten</span>
+    </div>
+    <button class="pbtn pbtn-danger topbar-btn" id="hide-all">Alles aus</button>
+</header>
+
+<div class="status-line" id="status-line" hidden></div>
+
+<main class="cards">
+
+    <!-- Vorschau -->
+    <section class="card card-preview">
+        <div class="card-head">
+            <h2>Vorschau</h2>
+            <button class="pbtn pbtn-small pbtn-neutral" id="preview-toggle">Vorschau aus</button>
+        </div>
+        <div class="preview-box" id="preview-box">
+            <iframe id="preview-frame" title="Overlay-Vorschau" tabindex="-1"></iframe>
+        </div>
+        <p class="hint" id="preview-off-hint" hidden>Vorschau ausgeschaltet (spart Leistung, z. B. auf Tablets).</p>
+    </section>
+
+    <!-- Aktuelles Spiel -->
+    <section class="card">
+        <div class="card-head">
+            <h2>Aktuelles Spiel</h2>
+            <span class="hint" id="out-game-position">-</span>
+        </div>
+        <div class="match">
+            <div class="match-row">
+                <div class="score-circle" id="out-points-A">-</div>
+                <div class="match-name" id="out-name-A">-</div>
+            </div>
+            <div class="match-row">
+                <div class="score-circle" id="out-points-B">-</div>
+                <div class="match-name" id="out-name-B">-</div>
+            </div>
+        </div>
+        <div class="row">
+            <button class="pbtn pbtn-nav" id="prev-game">&#9664; Vorheriges</button>
+            <button class="pbtn pbtn-nav" id="next-game">Nächstes &#9654;</button>
+        </div>
+        <h3>Modus</h3>
+        <div class="row">
+            <button class="pbtn pbtn-mode" data-mode="0">Regulär</button>
+            <button class="pbtn pbtn-mode mode-silver" data-mode="1">Kl. Finale</button>
+            <button class="pbtn pbtn-mode mode-gold" data-mode="2">Gr. Finale</button>
+        </div>
+    </section>
+
+    <!-- Einblendungen -->
+    <section class="card card-graphics">
+        <div class="card-head">
+            <h2>Einblendungen</h2>
+            <span class="hint">Rot = LIVE</span>
+        </div>
+        <div class="graphic-grid" id="graphic-grid"></div>
+        <p class="hint">Grafiken derselben Gruppe (unten bzw. Vollbild) überlagern sich und schließen sich daher gegenseitig aus.</p>
+    </section>
+
+    <!-- Spielzeit -->
+    <section class="card">
+        <div class="card-head">
+            <h2>Spielzeit</h2>
+            <span class="hint" id="timer-base">-</span>
+        </div>
+        <div class="timer" id="out-timer">00:00</div>
+        <div class="row">
+            <button class="pbtn pbtn-go" id="startBtn">Start</button>
+            <button class="pbtn pbtn-stop" id="stopBtn">Stopp</button>
+            <button class="pbtn pbtn-neutral" id="resetBtn">Reset</button>
+        </div>
+        <div class="row">
+            <button class="pbtn pbtn-small" id="timerMinus">&minus; 1 min</button>
+            <button class="pbtn pbtn-small" id="timerMinus10">&minus; 10 s</button>
+            <button class="pbtn pbtn-small" id="timerPlus10">+ 10 s</button>
+            <button class="pbtn pbtn-small" id="timerPlus">+ 1 min</button>
+        </div>
+    </section>
+
+    <!-- Elfmeter -->
+    <section class="card">
+        <div class="card-head">
+            <h2>Elfmeter</h2>
+            <span class="hint">Tippen: offen &rarr; Treffer &rarr; Fehlschuss</span>
+        </div>
+        <div class="pen-grid">
+            <span class="pen-label" id="pen-label-A">A</span>
+            <button class="pbtn pbtn-pen" data-pen="A1">1<span class="pen-state">offen</span></button>
+            <button class="pbtn pbtn-pen" data-pen="A2">2<span class="pen-state">offen</span></button>
+            <button class="pbtn pbtn-pen" data-pen="A3">3<span class="pen-state">offen</span></button>
+            <button class="pbtn pbtn-pen" data-pen="A4">4<span class="pen-state">offen</span></button>
+            <button class="pbtn pbtn-pen" data-pen="A5">5<span class="pen-state">offen</span></button>
+            <span class="pen-label" id="pen-label-B">B</span>
+            <button class="pbtn pbtn-pen" data-pen="B1">1<span class="pen-state">offen</span></button>
+            <button class="pbtn pbtn-pen" data-pen="B2">2<span class="pen-state">offen</span></button>
+            <button class="pbtn pbtn-pen" data-pen="B3">3<span class="pen-state">offen</span></button>
+            <button class="pbtn pbtn-pen" data-pen="B4">4<span class="pen-state">offen</span></button>
+            <button class="pbtn pbtn-pen" data-pen="B5">5<span class="pen-state">offen</span></button>
+        </div>
+        <div class="row">
+            <button class="pbtn pbtn-small pbtn-wide" id="EBonusStart">Bonus <span id="out-bonus">+0 : +0</span></button>
+        </div>
+        <div class="row">
+            <button class="pbtn pbtn-small" id="EBonusAminus">A &minus;</button>
+            <button class="pbtn pbtn-small" id="EBonusA">A +</button>
+            <button class="pbtn pbtn-small" id="EBonusBminus">B &minus;</button>
+            <button class="pbtn pbtn-small" id="EBonusB">B +</button>
+        </div>
+        <div class="row">
+            <button class="pbtn pbtn-small pbtn-danger" id="EBonusR">Elfmeter zurücksetzen</button>
+        </div>
+    </section>
+
+    <!-- Infotext und TOP 3 -->
+    <section class="card">
+        <div class="card-head">
+            <h2>Infotext</h2>
+        </div>
+        <div class="info-current" id="out-infotext">-</div>
+        <div class="row">
+            <input class="input" type="text" id="info-override" placeholder="Manueller Infotext (überschreibt config.json)" autocomplete="off">
+            <button class="pbtn pbtn-small pbtn-fixed" id="info-override-clear">Leeren</button>
+        </div>
+        <h3>TOP 3 Podest</h3>
+        <div class="stack">
+            <input class="input" type="text" id="top1-in" placeholder="Platz 1 (Gold, Mitte)" autocomplete="off">
+            <input class="input" type="text" id="top2-in" placeholder="Platz 2 (Silber, links)" autocomplete="off">
+            <input class="input" type="text" id="top3-in" placeholder="Platz 3 (Bronze, rechts)" autocomplete="off">
+        </div>
+    </section>
+
+    <!-- Gruppenvorschau -->
+    <section class="card">
+        <div class="card-head">
+            <h2>Gruppen</h2>
+        </div>
+        <div class="row">
+            <button class="pbtn pbtn-small pbtn-fixed" id="group-prev" aria-label="Vorherige Gruppe">&#9664;</button>
+            <div class="group-title" id="out-group">-</div>
+            <button class="pbtn pbtn-small pbtn-fixed" id="group-next" aria-label="Nächste Gruppe">&#9654;</button>
+        </div>
+        <table class="group-table" id="group-table">
+            <tbody></tbody>
+        </table>
+    </section>
+
+</main>
+
+<script src="js/core.js"></script>
+<script src="js/csvJSQL.js"></script>
+<script src="js/state-client.js"></script>
+<script src="js/dataloader.js"></script>
+<script src="js/control/control.js"></script>
+</body>
+</html>

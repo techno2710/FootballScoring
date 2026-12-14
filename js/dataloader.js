@@ -82,15 +82,14 @@ function describeJsonError(text, err) {
 
 function applyConfig(config) {
     const title = String(readPath(config, "veranstaltung.titel", ""));
+    AppState.eventTitle = title;
     setText(byId("credits-title"), title);
     if (title !== "") {
         document.title = title + " - Scoreboard";
     }
 
-    applyStartTime(Math.round(readNumber(config, "spiel.spielzeitSekunden", 0)));
-
+    AppState.settings.matchSeconds = Math.round(readNumber(config, "spiel.spielzeitSekunden", 0));
     AppState.configInfoText = String(readPath(config, "infotext", "")).trim();
-    renderInfoText();
 
     AppState.settings.torDelayMs = readNumber(config, "anzeige.torlisteBlaetternSekunden", 10) * 1000;
     AppState.settings.creditsDelayMs = readNumber(config, "anzeige.creditsBlaetternSekunden", 10) * 1000;
@@ -106,10 +105,10 @@ function applyConfig(config) {
         };
     }) : [];
 
-    if (JSON.stringify(newCredits) !== JSON.stringify(AppState.credits)) {
-        AppState.credits = newCredits;
-        initCREListe();
-    }
+    const creditsChanged = (JSON.stringify(newCredits) !== JSON.stringify(AppState.credits));
+    AppState.credits = newCredits;
+
+    Page.onConfigChanged(creditsChanged);
 }
 
 async function loadConfig() {
@@ -161,7 +160,8 @@ async function loadStaticData() {
 
     if (changed) {
         buildGames();
-        renderAll();
+        buildGroupedTeams();
+        Page.onDataChanged();
     }
 }
 
@@ -192,7 +192,8 @@ async function loadDynamicData() {
 
     if (changed) {
         buildGames();
-        renderAll();
+        buildGroupedTeams();
+        Page.onDataChanged();
     }
 }
 
@@ -221,45 +222,13 @@ function buildGames() {
                 mode: (row.modus || "").toUpperCase()
             };
         });
-
-    if (AppState.gameIndex > AppState.games.length - 1) {
-        AppState.gameIndex = Math.max(0, AppState.games.length - 1);
-    }
 }
 
-// Zentrales Rendering aller datenabhaengigen Grafiken.
-function renderAll() {
-    renderMatch();
-    renderComingUp();
-    renderTree();
-    initGroupTable();
-    initTorListe();
-    renderPanel();
-}
-
-function changeGame(forward) {
-    if (forward === true && AppState.gameIndex < AppState.games.length - 1) {
-        AppState.gameIndex++;
-    }
-    if (forward === false && AppState.gameIndex > 0) {
-        AppState.gameIndex--;
-    }
-    renderMatch();
-    renderComingUp();
-    renderPanel();
-}
-
-document.addEventListener("DOMContentLoaded", function () {
-    onClick("next-game", function () {
-        changeGame(true);
-    });
-    onClick("prev-game", function () {
-        changeGame(false);
-    });
-
+// Startet das zyklische Laden; wird von overlay.js bzw. control.js aufgerufen.
+function startDataLoading() {
     loadStaticData().then(function () {
         return loadDynamicData();
     });
     setInterval(loadStaticData, STATIC_RELOAD_INTERVAL);
     setInterval(loadDynamicData, DYNAMIC_RELOAD_INTERVAL);
-});
+}

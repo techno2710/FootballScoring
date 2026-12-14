@@ -1,6 +1,6 @@
-// MATCH
-// Aktuelles Spiel (Scorebug, Endstand, Elfmeter-Teamnamen), Spielmodus und "Coming up".
-// Ersetzt die frueheren Dateien scorebug.js, endstand.js, coming.js und modes.js.
+// MATCH (Overlay)
+// Aktuelles Spiel (Scorebug, Endstand, Elfmeter-Teamnamen) und "Coming up".
+// Welches Spiel aktuell ist und welcher Modus gilt, kommt vom Server (Control.state).
 
 function renderMatch() {
     const game = currentGame();
@@ -42,7 +42,7 @@ function renderMatch() {
 
 function renderComingUp() {
     for (let k = 1; k <= 3; k++) {
-        const game = AppState.games[AppState.gameIndex + k];
+        const game = AppState.games[currentGameIndex() + k];
         const ids = {
             orgA: byId("comingUp" + k + "Aorg"),
             orgB: byId("comingUp" + k + "Borg"),
@@ -68,19 +68,3 @@ function renderComingUp() {
         setBallClass(ids.teamB, game.organisationB, "left");
     }
 }
-
-// Modus: 0 = Regulaer, 1 = Kleines Finale (Silber), 2 = Grosses Finale (Gold).
-function setMode(mode) {
-    AppState.mode = mode;
-    renderMatch();
-    renderComingUp();
-    renderPanel();
-}
-
-document.addEventListener("DOMContentLoaded", function () {
-    document.querySelectorAll("[data-mode]").forEach(function (btn) {
-        btn.addEventListener("click", function () {
-            setMode(Number(btn.dataset.mode));
-        });
-    });
-});

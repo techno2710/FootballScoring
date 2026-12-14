@@ -1,14 +1,6 @@
 /*General*/
 
-@font-face {
-    font-family: JetBrainsRegular;
-    src: url('../fonts/JetBrainsMono-Regular.ttf');
-}
-
-@font-face {
-    font-family: JetBrainsBold;
-    src: url('../fonts/JetBrainsMono-Bold.ttf');
-}
+/* Schriften stehen in base.css. */
 
 *{
     margin: 0;
@@ -118,41 +110,7 @@ body {
 }
 
 /*COLOR SECTION*/
-.gradient-blue {
-    background: linear-gradient(to bottom, #2ee0ff, #a865dd);
-}
-.gradient-orange {
-    background: linear-gradient(to bottom, #fac678, #ff2600);
-}
-
-.gradient-borange {
-    background: linear-gradient(to bottom, #2ee0ff, #e14806);
-}
-
-.gradient-red {
-    background: linear-gradient(to bottom, #f3627e, #a50101);
-}
-
-.gradient-gold {
-    background: linear-gradient(to bottom, #fde36c, #926F34);
-}
-
-.gradient-silver {
-    background: linear-gradient(to bottom, #e4e1e1, #4e4e4e);
-}
-
-.gradient-bronze {
-    background: linear-gradient(to bottom, #ffa357, #7a4a1e);
-}
-
-.gradient-green{
-    background: linear-gradient(to bottom, #2ECC71, #01471d);
-}
-
-.gradient-white{
-    background: linear-gradient(to bottom, #888888, #eeeeee);
-    color: #111111;
-}
+/* Farbverlaeufe (gradient-*) stehen in base.css, sie werden auch von control.html genutzt. */
 
 .bg-grey-1{
     background-color: #cacaca;
