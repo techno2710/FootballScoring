@@ -1,6 +1,7 @@
 # FootballScoring – Scoreboard-Overlay für Fußball-Livestreams (OBS)
 
 Browserbasiertes Grafik-Overlay mit integriertem Touch-Steuerpanel für Turnier-Livestreams in OBS Studio.
+Läuft unter **Windows und macOS**; für beide Systeme gibt es Startskripte, und Pfade in `config.json` dürfen im Format beider Systeme angegeben werden.
 Eingesetzt beim Fußballturnier 2025 am SZ-Ybbs.
 
 Die Seite `index.html` ist **3840 × 1080 px** groß und besteht aus zwei Hälften:
@@ -50,24 +51,31 @@ flowchart LR
 
 ## 2. Voraussetzungen
 
-| Komponente | Hinweis |
-|---|---|
-| OBS Studio ≥ 28 | Browserquelle ist ab Werk enthalten |
-| Python ≥ 3.9 (Windows: [python.org](https://www.python.org/downloads/), „Add to PATH“ aktivieren) | Für das Sync-Skript; Pakete: `pandas`, optional `keyboard` |
-| Zweiter Monitor mit Touch, 1920 × 1080 | Für das Steuerpanel |
-| Internetverbindung | Nur für das Sync-Skript (Google Sheet + Backend) |
-| Zugang zum Turnier-Backend | CSV-Exporte der Tabellen `teams` und `games` (vom Veranstalter) |
+| Komponente | Windows | macOS |
+|---|---|---|
+| OBS Studio ≥ 28 | [obsproject.com](https://obsproject.com) | [obsproject.com](https://obsproject.com) (Apple Silicon und Intel) |
+| Python ≥ 3.9 | [python.org](https://www.python.org/downloads/), bei der Installation **„Add python.exe to PATH“** aktivieren | [python.org](https://www.python.org/downloads/macos/) oder `brew install python` |
+| Zweiter Monitor 1920 × 1080 für das Panel | Touch wird nativ unterstützt | Touch **nicht nativ** unterstützt, siehe [Schritt 4](#schritt-4--monitore-anordnen) |
+| Internetverbindung | nur für das Sync-Skript, wenn Quellen URLs sind | wie Windows |
+| Turnier-Backend | CSV-Exporte der Tabellen `teams` und `games` (vom Veranstalter) – oder lokale CSV-Dateien | wie Windows |
+
+Python-Pakete (`pandas`, `certifi`, unter Windows zusätzlich `keyboard`) installieren die Startskripte selbst in eine eigene Umgebung `sync/.venv`; am System-Python wird nichts verändert.
 
 ## 3. Ordnerstruktur
 
 ```
 config.json                    ZENTRALE KONFIGURATION – die einzige Datei, die man bearbeitet
 index.html                     Overlay + Steuerpanel
-start-webserver.bat            Lokaler Webserver für Tests im normalen Browser
+start-webserver.bat            Lokaler Webserver für Tests im normalen Browser (Windows)
+start-webserver.command        dasselbe für macOS
 sync/
-  load_data.py                 Sync-Skript (Google Sheet + Backend -> data/)
+  load_data.py                 Sync-Skript (Quellen -> data/)
+  sources.py                   Einlesen von config.json, Auflösen von URLs und Pfaden (Windows/macOS)
   start-sync.bat               Startet das Sync-Skript (Windows)
+  start-sync.command           Startet das Sync-Skript (macOS)
   requirements.txt             Python-Abhängigkeiten
+tests/
+  test_sources.py              Tests der Pfadauflösung für beide Systeme
 data/                          Vom Sync-Skript erzeugt – nicht von Hand bearbeiten
   table-players.csv            Torschützen
   table-teams.csv              Teams
@@ -138,7 +146,7 @@ oder auf GitHub „Code → Download ZIP“ und entpacken. Der Pfad sollte **kei
 | `infotext` | Text der Info-Einblendung. Kann im Panel temporär überschrieben werden. | Webseite |
 | `datenquellen.torschuetzen.url` | CSV-Export-Link des Google Sheets. Das Sheet muss per Link lesbar sein („Jeder mit dem Link: Betrachter“). `gid` = ID des Tabellenblatts (in der Sheet-URL hinter `#gid=`). | Sync-Skript |
 | `datenquellen.torschuetzen.spalten` | Wie die Spalten **im Google Sheet** heißen. Heißt die Spalte dort z. B. „Tore“, trägt man bei `"tore"` den Wert `"Tore"` ein. | Sync-Skript |
-| `datenquellen.teams`, `datenquellen.spiele` | Öffentliche CSV-Exporte des Turnier-Backends | Sync-Skript |
+| `datenquellen.teams`, `datenquellen.spiele` | CSV-Exporte des Turnier-Backends (URL) oder lokale CSV-Dateien (Pfad, siehe unten) | Sync-Skript |
 | `datenquellen.syncIntervallSekunden` | Abfrageintervall (mindestens 0,5) | Sync-Skript |
 | `anzeige.torlisteBlaetternSekunden`, `anzeige.creditsBlaetternSekunden` | Blätterzeit von Torliste und Credits; gilt ab dem nächsten Einblenden | Webseite |
 | `credits` | Eine Zeile pro Person: `name`, `gruppe` (Rolle, danach wird sortiert), `organisation` (`HTL`, `HAK`, sonst gemischte Farbe) | Webseite |
@@ -149,44 +157,96 @@ Regeln beim Bearbeiten (JSON-Format):
 - Ein Anführungszeichen innerhalb eines Textes als `\"` schreiben.
 - Am einfachsten mit einem Editor mit JSON-Prüfung bearbeiten (z. B. VS Code, Notepad++ mit JSON-Plugin).
 
+#### Datenquellen: URLs und Pfade unter Windows und macOS
+
+Jede der drei Quellen (`torschuetzen.url`, `teams`, `spiele`) darf eine Web-Adresse **oder** eine lokale Datei sein. Lokale Dateien eignen sich, wenn das Backend nicht erreichbar ist oder die Daten von einem USB-Stick bzw. Netzlaufwerk kommen.
+
+| Angabe | Windows | macOS |
+|---|---|---|
+| Web-Adresse | `"https://…/table-teams.csv"` | `"https://…/table-teams.csv"` |
+| Absoluter Pfad | `"C:\\Turnier\\teams.csv"`, `"C:/Turnier/teams.csv"` oder auch `"C:\Turnier\teams.csv"` | `"/Users/max/Turnier/teams.csv"` |
+| Benutzerordner | `"~/Documents/Turnier/teams.csv"` | `"~/Documents/Turnier/teams.csv"` |
+| USB-Stick / externes Laufwerk | `"E:/teams.csv"` | `"/Volumes/USB-STICK/teams.csv"` |
+| Netzlaufwerk | `"//server/freigabe/teams.csv"` | `"/Volumes/freigabe/teams.csv"` (vorher im Finder verbinden) |
+| Relativ zum Projektordner | `"eigene/teams.csv"` oder `"eigene\\teams.csv"` | `"eigene/teams.csv"` |
+| file-URL | `"file:///C:/Turnier/teams%20neu.csv"` | `"file:///Users/max/Turnier/teams.csv"` |
+
+Hinweise:
+- **Windows-Pfade dürfen direkt aus dem Explorer kopiert werden**, auch mit einfachen Backslashes. „Als Pfad kopieren“ (Umschalt + Rechtsklick) liefert den Pfad bereits in Anführungszeichen: Dann den **ganzen Wert samt der vorhandenen Anführungszeichen** ersetzen, sonst entsteht `""C:\…""` und damit ein Syntaxfehler. Streng genommen verlangt JSON doppelte Backslashes (`C:\\Turnier`); Webseite und Sync-Skript reparieren einfache Backslashes aber automatisch, auch Kombinationen wie `\t` in `C:\turnier`, die JSON sonst als Tabulator lesen würde.
+- **Am sichersten sind Schrägstriche** (`C:/Turnier/teams.csv`): Sie funktionieren unter Windows und brauchen keine Sonderbehandlung.
+- **Netzlaufwerke unter Windows** am besten mit Schrägstrichen (`//server/freigabe/…`) oder als Laufwerksbuchstabe angeben.
+- **Relative Pfade** (ohne Laufwerk bzw. ohne führenden `/`) beziehen sich immer auf den Projektordner. Damit funktioniert dieselbe `config.json` unverändert auf Windows und macOS – die beste Wahl, wenn das Projekt zwischen Rechnern wandert.
+- Ein Windows-Pfad (`C:\…`) auf einem Mac führt zu einer klaren Fehlermeldung im Sync-Fenster statt zu einem stillen Fehler.
+- Beim Start und nach jeder Änderung schreibt das Sync-Skript, auf welche Datei bzw. URL jede Quelle aufgelöst wurde:
+  ```
+  [14:02:10] Quellen:
+    Torschuetzen https://docs.google.com/spreadsheets/d/…/export?format=csv&gid=0
+    Teams        C:\Stream\FootballScoring\eigene\teams.csv
+    Spiele       E:\games.csv
+  ```
+
 Bei einem Tippfehler passiert nichts Schlimmes: Webseite und Sync-Skript **behalten die letzte gültige Konfiguration**. Die Statusleiste im Panel wird rot und zeigt z. B. „config.json: Syntaxfehler in Zeile 9“, das Sync-Skript meldet Zeile und Spalte. Nach dem Korrigieren und Speichern wird die Leiste wieder grün.
 
 ### Schritt 3 – Sync-Skript starten
 
-Windows: Doppelklick auf `sync/start-sync.bat`.
-Das Skript installiert beim ersten Start die Pakete aus `requirements.txt` und läuft dann dauerhaft.
+| System | Start |
+|---|---|
+| Windows | Doppelklick auf `sync\start-sync.bat` |
+| macOS | Doppelklick auf `sync/start-sync.command` (öffnet das Terminal) |
 
-Manuell (alle Betriebssysteme):
+Beim ersten Start legt das Skript eine eigene Python-Umgebung in `sync/.venv` an und installiert die Pakete aus `requirements.txt` (einmalig, ca. 1 Minute, Internet nötig). Danach läuft es dauerhaft; das Fenster offen lassen.
+
+**macOS, erster Start:** Dateien aus dem Internet blockiert macOS beim Doppelklick („kann nicht geöffnet werden, da es von einem nicht verifizierten Entwickler stammt“). Einmalig **Rechtsklick → Öffnen → Öffnen** wählen. Falls „keine Berechtigung“ erscheint (Ausführrecht ging beim Entpacken verloren), im Terminal im Projektordner:
+
+```bash
+chmod +x sync/start-sync.command start-webserver.command
+xattr -dr com.apple.quarantine .
+```
+
+Manuell starten (beide Systeme):
 
 ```bash
 cd sync
-python -m pip install -r requirements.txt
-python load_data.py
+python3 -m venv .venv                                   # Windows: py -3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt     # Windows: .venv\Scripts\python -m pip install -r requirements.txt
+.venv/bin/python load_data.py                           # Windows: .venv\Scripts\python load_data.py
 ```
 
-Erwartete Ausgabe:
+Erwartete Ausgabe (Windows; unter macOS entsprechend mit `/Users/...`-Pfaden):
 
 ```
 [14:02:10] Hotkey: STRG + ALT + UMSCHALT + 5 -> Pause / Fortsetzen
 [14:02:10] Sync gestartet. Konfiguration: C:\Stream\FootballScoring\config.json
 [14:02:10] Ausgabe: C:\Stream\FootballScoring\data
+[14:02:10] Quellen:
+  Torschuetzen https://docs.google.com/spreadsheets/d/…/export?format=csv&gid=0
+  Teams        https://…/table-teams.csv
+  Spiele       https://…/table-games.csv
 [14:02:11] OK  data/table-players.csv
 [14:02:11] OK  data/table-teams.csv
 [14:02:11] OK  data/table-games.csv
 ```
 
 `FEHLER …`-Zeilen betreffen nur die jeweilige Quelle, die anderen werden weiter aktualisiert. Fehlt eine Spalte im Google Sheet, nennt die Meldung die tatsächlich vorhandenen Spalten – diese dann unter `datenquellen.torschuetzen.spalten` eintragen.
-Mit **STRG + ALT + UMSCHALT + 5** lässt sich der Sync pausieren (z. B. um eine Datei in `data/` manuell zu korrigieren).
 
-> Ohne Internet bzw. ohne Backend kann man die CSVs in `data/` auch von Hand pflegen (Sync-Skript dann nicht starten oder pausieren) – das Overlay merkt Änderungen innerhalb von 1–5 s.
+Pausieren: unter Windows mit **STRG + ALT + UMSCHALT + 5** (z. B. um eine Datei in `data/` manuell zu korrigieren). Unter macOS gibt es keinen globalen Hotkey (er bräuchte Administratorrechte); dort das Skript mit **STRG + C** beenden und später neu starten.
 
-### Schritt 4 – Monitore anordnen (Windows)
+> Ohne Internet bzw. ohne Backend kann man die CSVs in `data/` auch von Hand pflegen (Sync-Skript dann nicht starten oder pausieren) oder in `config.json` auf lokale Dateien zeigen lassen – das Overlay merkt Änderungen innerhalb von 1–5 s.
 
-Einstellungen → System → Bildschirm:
+### Schritt 4 – Monitore anordnen
+
+**Windows** – Einstellungen → System → Bildschirm:
 
 1. Hauptmonitor und Touchscreen auf **1920 × 1080** und **Skalierung 100 %** stellen.
 2. Den Touchscreen **rechts neben** dem Hauptmonitor anordnen, Oberkanten bündig.
 3. Systemsteuerung → „Tablet PC-Einstellungen“ → **Setup/Kalibrieren** und den Touch dem richtigen Bildschirm zuordnen (sonst landen Touch-Eingaben auf dem Hauptmonitor).
+
+**macOS** – Systemeinstellungen → Displays:
+
+1. Beide Monitore auf **1920 × 1080** stellen („Mehr Platz“/„Skaliert“ so wählen, dass 1920 × 1080 angezeigt wird).
+2. **Anordnen …**: zweiten Monitor **rechts neben** den Hauptmonitor ziehen, Oberkanten bündig.
+3. **Wichtig:** Systemeinstellungen → Schreibtisch & Dock → Mission Control → **„Monitore verwenden verschiedene Spaces“ ausschalten**, danach ab- und wieder anmelden. Sonst kann ein Fenster nicht über beide Monitore reichen und Schritt 8 funktioniert nicht.
+4. **Touch:** macOS unterstützt Touchscreens nicht nativ. Manche Touch-Monitore funktionieren ohne Treiber als Maus (ein Finger = Klick), andere brauchen einen Treiber des Herstellers oder eine Lösung wie UPDD (Touch-Base). Vor dem Turnier testen; notfalls das Panel mit der Maus bedienen.
 
 ### Schritt 5 – OBS-Canvas prüfen
 
@@ -237,6 +297,8 @@ Ergebnis: Die Quelle ist effektiv 1920 × 1080 groß und füllt den Canvas exakt
 2. Das Fenster so ziehen und aufziehen, dass es **beide Monitore überspannt**: linke Fensterkante an der linken Kante des Hauptmonitors, rechte Kante an der rechten Kante des Touchscreens, volle Höhe.
    OBS skaliert den Inhalt auf die Fenstergröße; bei ca. 3840 px Fensterbreite liegt das Panel damit ungefähr 1:1 auf dem Touchscreen.
 3. Das Fenster mit OBS-Hauptfenster in den Vordergrund/Hintergrund schalten nach Bedarf. Der linke Teil (Overlay-Vorschau) darf vom OBS-Fenster verdeckt werden; nur die rechte Hälfte muss auf dem Touchscreen frei sichtbar sein.
+
+Unter macOS muss dafür „Monitore verwenden verschiedene Spaces“ ausgeschaltet sein (Schritt 4); das Fenster lässt sich dann über die rechte untere Ecke auf beide Monitore aufziehen. Nicht die grüne Vollbild-Taste verwenden – sie legt das Fenster auf einen einzelnen Monitor.
 
 Tipps:
 - Die Leiste unten links im Panel zeigt den **Datenstatus**: grün = Daten aktuell, rot = Ladefehler oder keine Aktualisierung seit über 5 s.
@@ -358,12 +420,17 @@ Alles Inhaltliche (Titel, Zeiten, Texte, Credits, Datenquellen) steht in `config
 | Symptom | Ursache / Lösung |
 |---|---|
 | Statusleiste rot „config.json: Syntaxfehler in Zeile …“ | Tippfehler in `config.json` (fehlendes Komma, Komma zu viel, fehlendes Anführungszeichen). In der genannten Zeile oder der Zeile davor korrigieren. Bis dahin gelten die letzten gültigen Werte. |
-| Statusleiste rot „Ladefehler … HTTP 404“ | Datei in `data/` fehlt: Sync-Skript läuft nicht oder hat noch nichts geschrieben. `sync/start-sync.bat` starten, Ausgabe prüfen. |
+| Statusleiste rot „Ladefehler … HTTP 404“ | Datei in `data/` fehlt: Sync-Skript läuft nicht oder hat noch nichts geschrieben. `sync/start-sync.bat` (Windows) bzw. `sync/start-sync.command` (macOS) starten, Ausgabe prüfen. |
+| Sync meldet „Datei nicht gefunden: …“ | Der angezeigte, bereits aufgelöste Pfad existiert nicht. Tippfehler, falscher Laufwerksbuchstabe, USB-Stick bzw. Netzlaufwerk nicht verbunden? |
+| Sync meldet „… ist ein Windows-Pfad und funktioniert auf diesem System nicht“ | Die `config.json` stammt von einem Windows-Rechner. Pfad im macOS-Format eintragen oder – besser für beide Systeme – einen relativen Pfad zum Projektordner verwenden. |
+| Sync meldet „Zertifikatsfehler“ (macOS) | Python von python.org: im Finder unter Programme → Python 3.x einmalig `Install Certificates.command` doppelklicken. |
+| `.command`-Datei lässt sich nicht öffnen (macOS) | Rechtsklick → Öffnen; bei „keine Berechtigung“ `chmod +x` und `xattr -dr com.apple.quarantine .` (siehe Schritt 3). |
+| Interagieren-Fenster lässt sich nicht über beide Monitore ziehen (macOS) | „Monitore verwenden verschiedene Spaces“ ausschalten und neu anmelden (Schritt 4). |
 | Statusleiste rot, Seite im normalen Browser per Doppelklick geöffnet | Browser blockieren `fetch` auf `file://`. Siehe [Test ohne OBS](#9-test-ohne-obs). |
 | Daten werden nicht aktualisiert | Sync-Skript pausiert (Hotkey)? Konsole des Skripts zeigt `FEHLER`? Google Sheet noch freigegeben? URLs in `config.json` korrekt? |
 | Grauer statt transparenter Hintergrund in OBS | Benutzerdefiniertes CSS der Browserquelle wurde gelöscht. Standardwert wiederherstellen (siehe Schritt 6). |
 | Panel im Stream sichtbar | Zuschneiden rechts 1920 px fehlt (Schritt 7). |
-| Touch reagiert nicht / trifft falsch | Touch-Kalibrierung in Windows (Schritt 4), Skalierung 100 %, Interagieren-Fenster fokussieren. |
+| Touch reagiert nicht / trifft falsch | Windows: Touch-Kalibrierung (Schritt 4), Skalierung 100 %, Interagieren-Fenster fokussieren. macOS: Touch-Treiber nötig (Schritt 4). |
 | Zustand nach Szenenwechsel weg | „Quelle herunterfahren, wenn nicht sichtbar“ bzw. „Browser aktualisieren, wenn Szene aktiv wird“ deaktivieren. |
 | Team erscheint in neutraler Farbe | Teamname in `table-games.csv` / Google Sheet weicht von `table-teams.csv` ab (Groß-/Kleinschreibung, Leerzeichen). |
 | Sync meldet „Spalte(n) fehlen im Google Sheet“ | Spaltennamen im Sheet unter `datenquellen.torschuetzen.spalten` eintragen; die Meldung listet die vorhandenen Spalten auf. |
@@ -373,10 +440,16 @@ Alles Inhaltliche (Titel, Zeiten, Texte, Credits, Datenquellen) steht in `config
 
 Browser verbieten `fetch()` auf lokale Dateien. Zum Testen im normalen Browser:
 
-1. `start-webserver.bat` im Projektordner starten (oder `python -m http.server 8080`).
-2. `http://localhost:8080/index.html` öffnen, Browserfenster auf 3840 × 1080 bzw. mit Zoom 50 % betrachten.
+1. `start-webserver.bat` (Windows) bzw. `start-webserver.command` (macOS) im Projektordner per Doppelklick starten. Die Seite öffnet sich automatisch unter `http://localhost:8080/index.html`.
+2. Mit **Strg + Minus** (macOS: **Cmd + Minus**) auf 50 % zoomen, dann sind Overlay und Panel nebeneinander sichtbar.
 
 Außerhalb von OBS bekommt die Overlay-Hälfte zur besseren Lesbarkeit einen grauen Hintergrund; in OBS bleibt sie transparent.
+
+Die Pfadauflösung lässt sich auf jedem System mit den mitgelieferten Tests prüfen (simuliert Windows und macOS):
+
+```bash
+python3 -m unittest discover tests        # Windows: py -3 -m unittest discover tests
+```
 
 ---
 

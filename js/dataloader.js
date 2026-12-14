@@ -52,6 +52,23 @@ function readNumber(source, path, fallback) {
     return value;
 }
 
+// Repariert einfache Backslashes aus Windows-Pfaden (C:\Users\...), die in JSON eigentlich
+// verdoppelt werden muessten. Gueltige Escapes bleiben unveraendert. Entspricht
+// lenient_json_loads() in sync/sources.py, damit Webseite und Sync-Skript gleich reagieren.
+function lenientJsonParse(text) {
+    let source = text;
+    if (source.charCodeAt(0) === 0xFEFF) {
+        source = source.slice(1);
+    }
+    const repaired = source.replace(/\\(u[0-9a-fA-F]{4}|["\\/bfnrt]|[\s\S])/g, function (match, sequence) {
+        if (/^(u[0-9a-fA-F]{4}|["\\/bfnrt])$/.test(sequence)) {
+            return "\\" + sequence;
+        }
+        return "\\\\" + sequence;
+    });
+    return JSON.parse(repaired);
+}
+
 // Wandelt die Fehlermeldung von JSON.parse in eine Zeilenangabe um, soweit moeglich.
 function describeJsonError(text, err) {
     const match = /position (\d+)/i.exec(String(err.message));
@@ -102,7 +119,7 @@ async function loadConfig() {
     }
     let parsed = null;
     try {
-        parsed = JSON.parse(config.text);
+        parsed = lenientJsonParse(config.text);
     } catch (err) {
         // Letzte gueltige Konfiguration bleibt aktiv, bis die Datei repariert ist.
         AppState.configError = "config.json: " + describeJsonError(config.text, err);

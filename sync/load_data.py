@@ -13,6 +13,9 @@ Ziele (Ordner data/ im Projektordner, werden von index.html gelesen):
 
 Alle Dateien werden atomar geschrieben (temporaere Datei + os.replace), damit der Browser
 nie eine halb geschriebene CSV einliest.
+
+Laeuft unter Windows und macOS. Quellen duerfen URLs oder lokale Pfade beider Systeme sein,
+siehe sources.py.
 """
 
 import json
@@ -22,9 +25,20 @@ import tempfile
 import time
 from pathlib import Path
 
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
 import pandas as pd
 
-PROJECT_DIR = Path(__file__).resolve().parent.parent
+from sources import (
+    SourceError,
+    describe_source,
+    lenient_json_loads,
+    read_source_csv
+)
+
+PROJECT_DIR = SCRIPT_DIR.parent
 CONFIG_FILE = PROJECT_DIR / "config.json"
 DATA_DIR = PROJECT_DIR / "data"
 
@@ -34,6 +48,7 @@ PLAYER_COLUMNS = ["Spielername", "Mannschaftsname", "Toranzahl"]
 paused = False
 last_good_config = None
 last_config_error = None
+last_source_summary = None
 
 
 def log(message):
@@ -52,7 +67,10 @@ def toggle_pause():
 
 
 def register_hotkey():
-    # Das Paket "keyboard" ist optional (unter Linux/macOS sind Root-Rechte noetig).
+    # Das Paket "keyboard" wird nur unter Windows installiert; unter macOS braeuchte es Root-Rechte.
+    if os.name != "nt":
+        log("Hinweis: Pause-Hotkey nur unter Windows. Beenden mit STRG + C.")
+        return
     try:
         import keyboard
     except ImportError:
@@ -69,8 +87,8 @@ def load_config():
     """Liest config.json; bei Fehlern wird die letzte gueltige Konfiguration geliefert."""
     global last_good_config, last_config_error
     try:
-        with open(CONFIG_FILE, "r", encoding="utf-8") as handle:
-            config = json.load(handle)
+        with open(CONFIG_FILE, "r", encoding="utf-8-sig") as handle:
+            config = lenient_json_loads(handle.read())
         sources = config["datenquellen"]
         for key in ("torschuetzen", "teams", "spiele"):
             if key not in sources:
@@ -81,6 +99,8 @@ def load_config():
         last_config_error = None
     except json.JSONDecodeError as exc:
         report_config_error(f"Syntaxfehler in Zeile {exc.lineno}, Spalte {exc.colno}: {exc.msg}")
+    except UnicodeDecodeError:
+        report_config_error("Datei ist nicht als UTF-8 gespeichert (im Editor 'UTF-8' als Kodierung waehlen)")
     except (KeyError, TypeError) as exc:
         report_config_error(f"Feld fehlt oder falsch: {exc}")
     except OSError as exc:
@@ -118,7 +138,7 @@ def update_players(source):
         columns.get("tore", "Toranzahl"): "Toranzahl"
     }
 
-    df = pd.read_csv(source["url"])
+    df = read_source_csv(source["url"], PROJECT_DIR)
     df.columns = [str(c).strip() for c in df.columns]
 
     missing = [sheet_col for sheet_col in mapping if sheet_col not in df.columns]
@@ -134,13 +154,34 @@ def update_players(source):
     write_csv_atomic(df[PLAYER_COLUMNS], DATA_DIR / "table-players.csv")
 
 
-def update_table(url, filename):
-    df = pd.read_csv(url)
+def update_table(source, filename):
+    df = read_source_csv(source, PROJECT_DIR)
     write_csv_atomic(df, DATA_DIR / filename)
+
+
+def log_sources(sources):
+    """Protokolliert die aufgeloesten Quellen, sobald sich die Konfiguration aendert."""
+    global last_source_summary
+    entries = [
+        ("Torschuetzen", sources["torschuetzen"].get("url", "")),
+        ("Teams", sources["teams"]),
+        ("Spiele", sources["spiele"])
+    ]
+    lines = []
+    for label, value in entries:
+        try:
+            lines.append(f"  {label:<13}{describe_source(value, PROJECT_DIR)}")
+        except SourceError as exc:
+            lines.append(f"  {label:<13}UNGUELTIG: {exc}")
+    summary = "\n".join(lines)
+    if summary != last_source_summary:
+        log("Quellen:\n" + summary)
+        last_source_summary = summary
 
 
 def run_once(config):
     sources = config["datenquellen"]
+    log_sources(sources)
 
     try:
         update_players(sources["torschuetzen"])

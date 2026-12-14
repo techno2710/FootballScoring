@@ -1,0 +1,7 @@
+# Zeilenenden fuer Startskripte festlegen, unabhaengig von der Git-Einstellung des Rechners.
+# Windows-Batchdateien brauchen CRLF, macOS-Shellskripte zwingend LF
+# (mit CRLF bricht "#!/bin/bash\r" beim Start ab).
+*.bat      text eol=crlf
+*.command  text eol=lf
+*.sh       text eol=lf
+*.py       text eol=lf

@@ -1,5 +1,42 @@
 # Changelog
 
+## 2026-12 – Windows und macOS
+
+### Pfade in `config.json`
+
+Datenquellen (`datenquellen.torschuetzen.url`, `datenquellen.teams`, `datenquellen.spiele`) dürfen jetzt neben URLs auch lokale Dateien in der Schreibweise beider Systeme sein (neues Modul `sync/sources.py`):
+
+| Form | Beispiel |
+|---|---|
+| Windows absolut | `C:\\Turnier\\teams.csv`, `C:/Turnier/teams.csv`, `C:\Turnier\teams.csv` (einfache Backslashes) |
+| Windows-Netzlaufwerk | `//server/freigabe/teams.csv` |
+| macOS absolut | `/Users/max/Turnier/teams.csv`, `/Volumes/USB-STICK/teams.csv` |
+| Benutzerordner | `~/Documents/Turnier/teams.csv` |
+| Relativ zum Projektordner | `eigene/teams.csv` oder `eigene\teams.csv` (auf beiden Systemen gleich) |
+| file-URL | `file:///C:/Turnier/teams%20neu.csv`, `file:///Users/max/teams.csv` |
+
+- **Einfache Backslashes** aus Windows-Pfaden (in JSON eigentlich ungültig) werden von Webseite und Sync-Skript gleich toleriert. Auch Kombinationen, die JSON als Steuerzeichen liest (`\t` in `C:\turnier`, `\n` in `C:\neu`), werden in der Pfadauflösung zurückgewandelt. Echte Syntaxfehler werden weiterhin gemeldet.
+- Ein Windows-Pfad auf macOS führt zu einer klaren Fehlermeldung.
+- Das Sync-Skript protokolliert die aufgelösten Quellen beim Start und nach jeder Änderung.
+- HTTPS: zuerst Zertifikatsspeicher des Systems (wichtig in Schul-/Firmennetzen mit eigenem Proxy-Zertifikat), bei Zertifikatsfehlern Rückfall auf `certifi` (macOS-Python von python.org bringt keine Zertifikate mit). Verständliche Meldungen für HTTP-Fehler, Verbindungs- und Zertifikatsfehler.
+- CSV-Quellen mit UTF-8-BOM werden korrekt gelesen; `config.json` mit BOM oder falscher Kodierung liefert eine klare Meldung.
+
+### Startskripte
+
+- Neu: `sync/start-sync.command` und `start-webserver.command` für macOS (Doppelklick im Finder, ausführbar im Repo hinterlegt).
+- `sync/start-sync.bat` und `sync/start-sync.command` legen eine eigene Python-Umgebung `sync/.venv` an. Verhindert den „externally-managed-environment“-Fehler von Homebrew-Python (PEP 668) und Konflikte mit anderen Python-Projekten.
+- Klare Meldung, wenn Python fehlt, mit Installationshinweis.
+- `start-webserver.*` öffnet die Seite automatisch im Browser.
+- `requirements.txt`: `certifi` neu; `keyboard` nur noch unter Windows (unter macOS bräuchte es Administratorrechte). Unter macOS beendet man den Sync mit STRG + C.
+- `.gitattributes`: `.bat` immer mit CRLF, `.command`/`.sh`/`.py` immer mit LF, unabhängig von der Git-Einstellung des Rechners (ein Shellskript mit CRLF startet unter macOS nicht).
+
+### Dokumentation und Tests
+
+- README: Voraussetzungen für beide Systeme, Tabelle der Pfadformen, macOS-Startanleitung inklusive Gatekeeper (Rechtsklick → Öffnen, `xattr`), Monitoranordnung unter macOS inklusive „Monitore verwenden verschiedene Spaces“ (ohne das lässt sich das Interagieren-Fenster nicht über zwei Monitore ziehen) und Hinweis auf fehlende native Touch-Unterstützung in macOS, neue Einträge in der Fehlersuche.
+- Neu: `tests/test_sources.py` mit 23 Tests (simuliert Windows und macOS auf jedem System, nur Standardbibliothek + pandas).
+- Verifikation: 23/23 Unit-Tests; Browser-Testsuite 47/47 (zwei neue Fälle: `config.json` mit Windows-Pfad in einfachen Backslashes bzw. macOS-Pfad bleibt gültig); Ende-zu-Ende-Lauf von `start-sync.command` in frischer Kopie (venv-Einrichtung, file-URL mit Leerzeichen, relativer Pfad mit `\t`, `~`-Pfad); Gegenproben für Windows-Pfad auf Nicht-Windows, HTTP 404, nicht erreichbaren Host und Zertifikatsfehler.
+- Nicht getestet: echte Ausführung auf Windows- und macOS-Hardware (Windows-Verhalten simuliert, macOS-Verhalten mit bash unter Linux nachgestellt).
+
 ## 2026-12 – Zentrale Konfiguration
 
 Alles, was ein Techniker eintragen muss, steht jetzt in **einer Datei: `config.json`** im Projektordner.
