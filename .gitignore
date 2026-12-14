@@ -1,7 +1,0 @@
-.idea/
-__pycache__/
-*.pyc
-.venv/
-data/.tmp-*
-data/control-state.json
-.DS_Store
