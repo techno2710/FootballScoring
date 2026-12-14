@@ -67,7 +67,7 @@ flowchart LR
 | Browser | aktuelles Chrome, Edge, Firefox oder Safari | wie Windows |
 | Internetverbindung | nur für das Sync-Skript, wenn Quellen URLs sind | wie Windows |
 | Turnier-Backend | CSV-Exporte der Tabellen `teams` und `games` (vom Veranstalter) – oder lokale CSV-Dateien | wie Windows |
-| Jetbrains Mono | Installation notwendig | Installation notwendig |
+| Jetbrains Mono | [Download](https://www.jetbrains.com/lp/mono/) | Installation notwendig |
 
 Der Server braucht nur Python selbst (Standardbibliothek). Die Pakete für das Sync-Skript (`pandas`, `certifi`, unter Windows zusätzlich `keyboard`) installiert dessen Startskript in eine eigene Umgebung `sync/.venv`; am System-Python wird nichts verändert.
 
@@ -506,3 +506,4 @@ python3 tests/browser_test.py --shots bilder   # zusätzlich Screenshots
 ---
 
 Änderungshistorie: siehe [CHANGELOG.md](CHANGELOG.md). Lizenz: siehe [LICENSE](LICENSE).
+Für Links zu externen Seiten wird keine Verantwortung übernommen.
