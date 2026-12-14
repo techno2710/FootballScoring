@@ -1,0 +1,52 @@
+/* BASE
+   Gemeinsam fuer overlay.html und control.html: Schriften und Farbverlaeufe der
+   Organisationen (HTL blau, HAK orange, gemischt, Finalmodus Silber/Gold, ausgeschieden rot).
+   Farben hier aendern, dann gelten sie in Overlay und Steuerung.
+   Reihenfolge beachten: base.css muss nach style.css (Overlay) bzw. nach control.css
+   (Steuerung) eingebunden werden, sonst ueberdeckt die graue Grundfarbe der Kreise die Verlaeufe. */
+
+@font-face {
+    font-family: JetBrainsRegular;
+    src: url('../fonts/JetBrainsMono-Regular.ttf');
+}
+
+@font-face {
+    font-family: JetBrainsBold;
+    src: url('../fonts/JetBrainsMono-Bold.ttf');
+}
+
+.gradient-blue {
+    background: linear-gradient(to bottom, #2ee0ff, #a865dd);
+}
+.gradient-orange {
+    background: linear-gradient(to bottom, #fac678, #ff2600);
+}
+
+.gradient-borange {
+    background: linear-gradient(to bottom, #2ee0ff, #e14806);
+}
+
+.gradient-red {
+    background: linear-gradient(to bottom, #f3627e, #a50101);
+}
+
+.gradient-gold {
+    background: linear-gradient(to bottom, #fde36c, #926F34);
+}
+
+.gradient-silver {
+    background: linear-gradient(to bottom, #e4e1e1, #4e4e4e);
+}
+
+.gradient-bronze {
+    background: linear-gradient(to bottom, #ffa357, #7a4a1e);
+}
+
+.gradient-green{
+    background: linear-gradient(to bottom, #2ECC71, #01471d);
+}
+
+.gradient-white{
+    background: linear-gradient(to bottom, #888888, #eeeeee);
+    color: #111111;
+}

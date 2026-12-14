@@ -1,5 +1,54 @@
 # Changelog
 
+## 2026-12 – Overlay und Steuerung als getrennte Seiten
+
+Die bisherige 3840 × 1080-Seite (`index.html`, links Overlay, rechts Panel) ist in zwei Seiten aufgeteilt, die ein lokaler Server verbindet.
+
+| Vorher | Jetzt |
+|---|---|
+| `index.html` 3840 × 1080, OBS-Quelle auf 1920 px zuschneiden | `overlay.html` fest 1920 × 1080, kein Zuschneiden |
+| Bedienung nur im OBS-„Interagieren“-Fenster, über zwei Monitore aufgezogen (unter macOS zusätzlich Spaces abschalten) | `control.html` in einem normalen Browser-Tab, responsive (Touchscreen, Laptop, Tablet, Handy) |
+| Zustand nur im Arbeitsspeicher der OBS-Quelle: Neuladen = alles weg | Zustand im Server, gespeichert in `data/control-state.json`; übersteht Neuladen und Serverneustart |
+| Eine Steuerung | Beliebig viele Steuerungen gleichzeitig, alle synchron |
+| OBS-Quelle als „Lokale Datei“ | OBS-Quelle als URL `http://localhost:8080/overlay.html` |
+| `start-webserver.*` nur zum Testen | `start-server.*` wird immer gebraucht (öffnet auch die Steuerung) |
+
+### Server (`server/server.py`, nur Python-Standardbibliothek)
+
+- Liefert die Seiten aus (`Cache-Control: no-store`, keine versteckten Dateien wie `.git`).
+- `GET /api/state`, `GET /api/events` (Server-Sent Events, sofortige Verteilung jeder Änderung), `POST /api/patch` (Teil-Zustand einmischen).
+- Prüft jeden Patch: unbekannte Felder werden verworfen, Werte begrenzt (z. B. Modus 0–2, Elfmeter 0–2, Texte gekürzt).
+- Timer über die Serveruhr (Restzeit + Bezugszeitpunkt): Overlay, Vorschau und Steuerung zeigen exakt dieselbe Zeit, auch nach einem Neuladen.
+- Zählt verbundene Seiten nach Rolle (Overlay, Vorschau, Steuerung). Die Steuerung zeigt damit, ob OBS tatsächlich verbunden ist.
+- Instanzkennung, damit Seiten einen Serverneustart erkennen und den neuen Zustand übernehmen.
+- `config.json` neu: `server.port` (Standard 8080) und `server.netzwerkfreigabe` (Standard `false`; `true` erlaubt Tablet/Handy im selben Netzwerk).
+- Option `--open` öffnet die Steuerung mit dem tatsächlich verwendeten Port.
+
+### Steuerung (`control.html`)
+
+- Karten: Vorschau (Overlay live, verkleinert, abschaltbar), Aktuelles Spiel/Modus, Einblendungen, Spielzeit, Elfmeter, Infotext/TOP 3, Gruppen.
+- Kopfleiste (beim Scrollen fixiert) mit Status für Server, Overlay und Daten sowie „Alles aus“.
+- Layout: 1 Spalte (Handy), 2 Spalten (Tablet), 4 Spalten ohne Scrollen auf 1920 × 1080.
+- Ohne Serververbindung werden die Bedienelemente sichtbar gesperrt; die Seite verbindet sich selbst neu.
+- Neu: Timer-Korrektur ± 10 s; Einblende-Buttons zeigen ihre Gruppe („unten“, „Vollbild“).
+- Texteingaben (Infotext, TOP 3) werden mit kurzer Verzögerung gesendet und in anderen Steuerungen übernommen, solange dort niemand im Feld tippt.
+
+### Code-Struktur
+
+- `js/core.js`: gemeinsame Hilfen, Grafikliste `GRAPHICS` (Beschriftung, Selektor, Ausschluss-Gruppe), Seiten-Hooks.
+- `js/state-client.js`: Serververbindung (SSE, Patches, Serveruhr, Timerberechnung).
+- `js/overlay/*`: nur Rendern; `js/control/control.js`: nur Bedienung.
+- `css/base.css`: Schriften und Organisationsfarben für beide Seiten (vorher in `style.css`).
+- Entfernt: `js/panel.js`, `js/timer.js`, `js/top3.js`, `start-webserver.*`; `index.html` ist jetzt eine Startseite mit Links.
+
+### Verifikation
+
+- `tests/browser_test.py` (neu, im Repository): 61/61 Prüfungen. Overlay und Steuerungen laufen in getrennten Browserkontexten (wie OBS und Chrome), kommunizieren also nur über den Server. Geprüft u. a.: Einblendungen und Ausschluss, zwei synchrone Steuerungen, Rollen-Zählung, Turnierbaum mit teilweisen Daten und Live-Update, Gruppenmarkierung, Elfmeter inkl. schneller Tipps, Modus, Spielwechsel, TOP 3, Infotext, Timer (synchron, nach Overlay-Neuladen weiterlaufend), Zustand nach Overlay-Neuladen und Serverneustart, Sperre bei Serverausfall, automatisches Ausblenden der Torliste inkl. Rückmeldung an die Steuerung, Credits, `config.json`-Fehler, CSV-Fehler, Layout auf 1920 × 1080 (ohne Scrollen), 1024 × 768 und 390 × 844 (ohne horizontales Scrollen), tatsächlich angezeigte Farbverläufe, keine JavaScript-Fehler.
+- Vergleich der berechneten Styles aller 1555 Overlay-Elemente zwischen alter `index.html` (main) und neuer `overlay.html`: 0 Abweichungen. Gegenprobe mit absichtlich falscher Stylesheet-Reihenfolge: 100 Abweichungen erkannt.
+- Server per `curl`: Patches, ungültige Eingaben (400), gesperrte Pfade (404), SSE-Stream, Persistenz über Neustart.
+- `tests/test_sources.py`: 23/23.
+- Nicht getestet: echtes OBS (CEF) und echte Touch-Hardware; Netzwerkfreigabe nur lokal, nicht mit einem zweiten Gerät.
+
 ## 2026-12 – Windows und macOS
 
 ### Pfade in `config.json`

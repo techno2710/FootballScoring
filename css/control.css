@@ -1,0 +1,556 @@
+/* STEUERUNG (control.html)
+   Responsive: 1 Spalte auf dem Handy, 2 auf Tablets, 3 auf Full-HD-Touchscreens.
+   Farben der Organisationen (gradient-*) und Schriften kommen aus base.css. */
+
+:root {
+    --bg: #14161b;
+    --card: #1d2129;
+    --card-border: #2c323d;
+    --field: #0e1014;
+    --text: #e8e8e8;
+    --muted: #8a93a6;
+    --ok: #2ecc71;
+    --warn: #f0a020;
+    --error: #e74c3c;
+    --live: #d9302c;
+    --radius: 12px;
+    --gap: 14px;
+    --touch: 56px;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: JetBrainsRegular, ui-monospace, monospace;
+    font-size: 16px;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+h2,
+h3 {
+    margin: 0;
+    font-family: JetBrainsBold, ui-monospace, monospace;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+h2 {
+    font-size: 15px;
+}
+
+h3 {
+    font-size: 13px;
+    margin-top: 6px;
+}
+
+.hint {
+    margin: 0;
+    font-size: 13px;
+    color: #6b7385;
+}
+
+/* ---------- Kopfleiste ---------- */
+.topbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    padding-top: max(10px, env(safe-area-inset-top));
+    background: rgba(20, 22, 27, 0.96);
+    border-bottom: 1px solid var(--card-border);
+    backdrop-filter: blur(6px);
+}
+
+.brand {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.brand-title {
+    font-family: JetBrainsBold, ui-monospace, monospace;
+    font-size: 17px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.brand-sub {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.chips {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 13px;
+    background: #2a2f39;
+    color: var(--muted);
+    white-space: nowrap;
+}
+
+.chip::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.chip.is-ok {
+    background: #13361f;
+    color: #7ee2a2;
+}
+
+.chip.is-warn {
+    background: #3d2e0c;
+    color: #f5c46a;
+}
+
+.chip.is-error {
+    background: #4a1717;
+    color: #ff9c9c;
+}
+
+.topbar-btn {
+    flex: 0 0 auto;
+    min-height: 48px;
+    padding: 0 18px;
+}
+
+.status-line {
+    margin: 12px 16px 0 16px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: #4a1717;
+    color: #ff9c9c;
+    font-size: 14px;
+}
+
+/* ---------- Karten-Raster ---------- */
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+    gap: var(--gap);
+    padding: 16px;
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+    align-items: start;
+}
+
+.card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius);
+    min-width: 0;
+}
+
+.card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Breite Touchscreens (z. B. 1920 x 1080): Karten fliessen spaltenweise von oben nach unten,
+   damit keine Zeile auf die hoechste Karte warten muss und alles auf einen Bildschirm passt. */
+@media (min-width: 1600px) {
+    .cards {
+        display: block;
+        column-count: 4;
+        column-gap: var(--gap);
+    }
+
+    .card {
+        break-inside: avoid;
+        margin-bottom: var(--gap);
+    }
+
+    .pbtn-graphic {
+        min-height: 74px;
+    }
+}
+
+/* ---------- Vorschau ---------- */
+.preview-box {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 8px;
+    background: #4e4e4e;
+}
+
+.preview-box iframe {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1920px;
+    height: 1080px;
+    border: 0;
+    transform-origin: 0 0;
+    pointer-events: none;
+}
+
+/* ---------- Zeilen und Eingaben ---------- */
+.row {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+}
+
+.row > * {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.input {
+    min-height: var(--touch);
+    width: 100%;
+    padding: 0 14px;
+    font-family: JetBrainsRegular, ui-monospace, monospace;
+    font-size: 17px;
+    color: #ffffff;
+    background: var(--field);
+    border: 1px solid #39404d;
+    border-radius: 10px;
+    user-select: text;
+    -webkit-user-select: text;
+}
+
+.input:focus {
+    outline: 2px solid #3d8bfd;
+}
+
+/* ---------- Buttons ---------- */
+.pbtn {
+    min-height: var(--touch);
+    padding: 6px 10px;
+    border: 2px solid transparent;
+    border-radius: var(--radius);
+    font-family: JetBrainsBold, ui-monospace, monospace;
+    font-size: 17px;
+    color: #ffffff;
+    background: #2c323d;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 0.08s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.pbtn:active {
+    transform: scale(0.96);
+}
+
+.pbtn:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+.pbtn-small {
+    font-size: 15px;
+}
+
+.pbtn-fixed {
+    flex: 0 0 auto !important;
+    padding: 0 16px;
+}
+
+.pbtn-wide {
+    white-space: nowrap;
+}
+
+.pbtn-nav {
+    background: #5b2c83;
+}
+
+.pbtn-go {
+    background: #1e7a42;
+}
+
+.pbtn-stop {
+    background: #8a5a12;
+}
+
+.pbtn-neutral {
+    background: #3a414e;
+}
+
+.pbtn-danger {
+    background: #8b1d1d;
+}
+
+.pbtn-mode.is-live {
+    background: linear-gradient(to bottom, #2ee0ff, #e14806);
+    border-color: #ffffff;
+}
+
+.pbtn-mode.mode-silver.is-live {
+    background: linear-gradient(to bottom, #e4e1e1, #4e4e4e);
+}
+
+.pbtn-mode.mode-gold.is-live {
+    background: linear-gradient(to bottom, #fde36c, #926F34);
+}
+
+/* Ohne Serververbindung: Bedienung sichtbar sperren. */
+body.offline .cards .pbtn,
+body.offline .cards .input,
+body.offline .topbar-btn {
+    opacity: 0.4;
+    pointer-events: none;
+}
+
+/* ---------- Aktuelles Spiel ---------- */
+.match {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.match-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.score-circle {
+    flex: 0 0 52px;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: JetBrainsBold, ui-monospace, monospace;
+    font-size: 26px;
+    background: #444444;
+}
+
+.match-name {
+    font-size: 21px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ---------- Einblendungen ---------- */
+.graphic-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 10px;
+}
+
+.pbtn-graphic {
+    position: relative;
+    min-height: 84px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    font-size: 18px;
+    background: #1d4e89;
+}
+
+.pbtn-graphic::after {
+    content: "AUS";
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: rgba(0, 0, 0, 0.35);
+    color: #9fb3cc;
+}
+
+.graphic-slot {
+    font-family: JetBrainsRegular, ui-monospace, monospace;
+    font-size: 11px;
+    opacity: 0.7;
+}
+
+.pbtn-graphic.is-live {
+    background: var(--live);
+    border-color: #ffffff;
+    box-shadow: 0 0 18px rgba(255, 70, 60, 0.6);
+}
+
+.pbtn-graphic.is-live::after {
+    content: "LIVE";
+    background: #ffffff;
+    color: var(--live);
+}
+
+/* ---------- Timer ---------- */
+.timer {
+    font-family: JetBrainsBold, ui-monospace, monospace;
+    font-size: clamp(44px, 12vw, 72px);
+    text-align: center;
+    padding: 4px 0;
+    border-radius: var(--radius);
+    background: var(--field);
+    border: 2px solid var(--card-border);
+}
+
+.timer.is-running {
+    border-color: var(--ok);
+    color: var(--ok);
+}
+
+.timer.is-expired {
+    border-color: var(--error);
+    color: var(--error);
+}
+
+/* ---------- Elfmeter ---------- */
+.pen-grid {
+    display: grid;
+    grid-template-columns: 28px repeat(5, 1fr);
+    gap: 6px;
+}
+
+.pen-label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: JetBrainsBold, ui-monospace, monospace;
+    font-size: 20px;
+    color: var(--muted);
+}
+
+.pbtn-pen {
+    min-height: 68px;
+    padding: 4px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-size: 22px;
+}
+
+.pen-state {
+    font-family: JetBrainsRegular, ui-monospace, monospace;
+    font-size: 11px;
+    opacity: 0.85;
+}
+
+.pbtn-pen[data-state="1"] {
+    background: #1e7a42;
+}
+
+.pbtn-pen[data-state="2"] {
+    background: #a32020;
+}
+
+#EBonusStart.is-live {
+    background: var(--live);
+    border-color: #ffffff;
+}
+
+/* ---------- Infotext ---------- */
+.info-current {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--field);
+    font-size: 16px;
+    overflow-wrap: anywhere;
+}
+
+/* ---------- Gruppen ---------- */
+.group-title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: JetBrainsBold, ui-monospace, monospace;
+    font-size: 19px;
+}
+
+.group-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.group-table td {
+    height: 38px;
+    padding: 0 10px;
+    font-size: 16px;
+    border-bottom: 1px solid var(--card-border);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.group-table td.points {
+    width: 64px;
+    text-align: right;
+    font-family: JetBrainsBold, ui-monospace, monospace;
+}
+
+.group-table tr.is-eliminated td {
+    color: #ff7b7b;
+    text-decoration: line-through;
+}
+
+/* ---------- Schmale Bildschirme ---------- */
+@media (max-width: 560px) {
+    .topbar {
+        flex-wrap: wrap;
+    }
+
+    .brand {
+        flex-basis: calc(100% - 140px);
+    }
+
+    .chips {
+        order: 3;
+        flex-basis: 100%;
+        justify-content: flex-start;
+    }
+
+    .cards {
+        padding: 10px;
+        gap: 10px;
+    }
+}

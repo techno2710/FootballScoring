@@ -1,26 +1,14 @@
-// GRUPPENTABELLEN
+// GRUPPENTABELLEN (Overlay)
 // Gruppenuebersicht (ohne Punkte) und Punktetabelle. Rote Markierung = ausgeschieden.
 // Die Markierung folgt ausschliesslich der Spalte "qualified" aus table-teams.csv:
 //   "NQ" -> ausgeschieden (rot), "Q" oder leer -> normal.
 // Frueher wurden rote Markierungen nie zurueckgesetzt und blieben bei Umsortierung an der
 // falschen Zeile haengen; ausserdem konnte ein Team mit "Q" auf Rang 4 rot werden.
 
-let GROUPED_TEAMS = {};
-
-function initGroupTable() {
-    const teams = AppState.teams.map(function (t) {
-        return Object.assign({}, t, { punkte: Number(t.punkte) || 0 });
-    });
-
-    const grouped = groupBy(teams, "gruppe");
-    GROUPED_TEAMS = {};
-    Object.keys(grouped).forEach(function (g) {
-        GROUPED_TEAMS[g] = sortByKey(grouped[g], "punkte", "desc");
-    });
-
+// Die Gruppierung selbst erledigt buildGroupedTeams() (core.js) beim Laden der Daten.
+function renderGroupTables() {
     renderOverview();
     renderWithPoints();
-    renderPanelGroup();
 }
 
 function resetRowElements(elements, extraClasses) {
@@ -40,7 +28,7 @@ function resetRowElements(elements, extraClasses) {
 
 function renderOverview() {
     GROUP_LETTERS.forEach(function (group) {
-        const teams = GROUPED_TEAMS[group] || [];
+        const teams = AppState.groupedTeams[group] || [];
         const circles = document.querySelectorAll(".anim-wrapper-groups .circle.stack-" + group);
         const names = document.querySelectorAll(".anim-wrapper-groups .stack-" + group + " .ellipse");
 
@@ -74,7 +62,7 @@ function renderOverview() {
 
 function renderWithPoints() {
     GROUP_LETTERS.forEach(function (group) {
-        const teams = GROUPED_TEAMS[group] || [];
+        const teams = AppState.groupedTeams[group] || [];
         const circles = document.querySelectorAll(".anim-wrapper-groups-points .circle.stack-" + group);
         const names = document.querySelectorAll(".anim-wrapper-groups-points .name-width.stack-" + group + " .ellipse");
         const points = document.querySelectorAll(".anim-wrapper-groups-points .points-width.stack-" + group + " .ellipse");

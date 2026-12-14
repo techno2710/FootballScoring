@@ -6,7 +6,7 @@ Alle Einstellungen kommen aus der zentralen Datei config.json im Projektordner
 greifen also ohne Neustart. Enthaelt sie einen Syntaxfehler, bleibt die letzte gueltige
 Konfiguration aktiv.
 
-Ziele (Ordner data/ im Projektordner, werden von index.html gelesen):
+Ziele (Ordner data/ im Projektordner, werden von overlay.html und control.html gelesen):
   - data/table-players.csv   aus dem Google Sheet (Torschuetzen)
   - data/table-teams.csv     aus dem Turnier-Backend
   - data/table-games.csv     aus dem Turnier-Backend
@@ -42,7 +42,7 @@ PROJECT_DIR = SCRIPT_DIR.parent
 CONFIG_FILE = PROJECT_DIR / "config.json"
 DATA_DIR = PROJECT_DIR / "data"
 
-# Internes Format von data/table-players.csv (erwartet von index.html).
+# Internes Format von data/table-players.csv (erwartet von overlay.html und control.html).
 PLAYER_COLUMNS = ["Spielername", "Mannschaftsname", "Toranzahl"]
 
 paused = False

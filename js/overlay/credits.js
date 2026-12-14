@@ -24,7 +24,8 @@ function stopCREAutoplay() {
 
 function nextCREPage() {
     if (currentPageCRE >= pagedCredits.length - 1) {
-        setGraphic("credits", false);
+        // Letzte Seite gezeigt: Grafik fuer alle Seiten ausblenden (Steuerung zeigt dann "AUS").
+        sendPatch({ graphics: { credits: false } });
         return;
     }
     animatePageFade(".anim-item-credits", function () {

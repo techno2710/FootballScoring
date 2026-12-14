@@ -1,6 +1,10 @@
 // CORE
-// Gemeinsamer Anwendungszustand und Hilfsfunktionen, die von allen Modulen genutzt werden.
-// Diese Datei muss als erstes Skript geladen werden.
+// Gemeinsame Grundlage fuer overlay.html und control.html: Datenzustand, Grafikliste,
+// Hilfsfunktionen. Diese Datei muss als erstes Skript geladen werden.
+//
+// AppState  = Daten aus config.json und data/*.csv (jede Seite laedt sie selbst)
+// Control   = Steuerzustand vom Server (Einblendungen, Spiel, Modus, Timer, ...), siehe state-client.js
+// Page      = Hooks, die overlay.js bzw. control.js setzen
 
 const AppState = {
     players: [],
@@ -10,16 +14,51 @@ const AppState = {
     games: [],
     gameIndex: 0,
     mode: 0,
+    eventTitle: "",
     configInfoText: "",
     manualInfoText: "",
     configError: "",
+    groupedTeams: {},
     settings: {
+        matchSeconds: 0,
         torDelayMs: 10000,
         creditsDelayMs: 10000
     },
     lastStaticOk: 0,
     lastDynamicOk: 0,
     lastError: ""
+};
+
+// Hooks der jeweiligen Seite; dataloader.js und state-client.js rufen sie auf.
+const Page = {
+    onConfigChanged: function () {
+        return;
+    },
+    onDataChanged: function () {
+        return;
+    },
+    onStateChanged: function () {
+        return;
+    },
+    onConnectionChanged: function () {
+        return;
+    }
+};
+
+// Alle Einblendungen. "slot" fasst Grafiken zusammen, die sich raeumlich ueberlagern:
+// beim Einblenden einer Grafik blendet die Steuerung die anderen desselben Slots aus.
+const GRAPHICS = {
+    scorebug:     { label: "Scorebug",      selector: "#animScorebug",               activeClass: "active",               slot: null,    stagger: ".anim-item-scorebug" },
+    endstand:     { label: "Endstand",      selector: "#animEndstand",               activeClass: "active",               slot: "lower", stagger: ".anim-item-endstand" },
+    info:         { label: "Infotext",      selector: "#animInfographic",            activeClass: "active",               slot: "lower", stagger: ".anim-item-infographic" },
+    elfmeter:     { label: "Elfmeter",      selector: "#animElfmeter",               activeClass: "active",               slot: "lower", stagger: null },
+    coming:       { label: "Coming up",     selector: ".anim-wrapper-coming",        activeClass: "active-coming",        slot: "full",  stagger: null },
+    groups:       { label: "Gruppen",       selector: ".anim-wrapper-groups",        activeClass: "active-groups",        slot: "full",  stagger: null },
+    groupsPoints: { label: "Punktetabelle", selector: ".anim-wrapper-groups-points", activeClass: "active-groups-points", slot: "full",  stagger: null },
+    tree:         { label: "Turnierbaum",   selector: ".anim-wrapper-turnierbaum",   activeClass: "active-turnierbaum",   slot: "full",  stagger: null },
+    tor:          { label: "Torschützen",   selector: ".anim-wrapper-tor",           activeClass: "active-tor",           slot: "full",  stagger: null },
+    credits:      { label: "Credits",       selector: ".anim-wrapper-credits",       activeClass: "active-credits",       slot: "full",  stagger: null },
+    top3:         { label: "TOP 3",         selector: ".anim-wrapper-top3",          activeClass: "active-top3",          slot: "full",  stagger: null }
 };
 
 const MODE_NAMES = ["Regulär", "Kleines Finale", "Großes Finale"];
@@ -132,11 +171,40 @@ function byId(id) {
     return document.getElementById(id);
 }
 
+// Index des aktuellen Spiels, begrenzt auf die geladene Spielliste. Der Index selbst gehoert
+// dem Server; wird die Liste kuerzer, zeigt die Seite das letzte vorhandene Spiel.
+function currentGameIndex() {
+    if (!Array.isArray(AppState.games) || AppState.games.length === 0) {
+        return 0;
+    }
+    return Math.min(Math.max(0, AppState.gameIndex), AppState.games.length - 1);
+}
+
 function currentGame() {
     if (!Array.isArray(AppState.games) || AppState.games.length === 0) {
         return null;
     }
-    return AppState.games[AppState.gameIndex] || null;
+    return AppState.games[currentGameIndex()] || null;
+}
+
+function formatTime(totalSeconds) {
+    const safe = Math.max(0, Math.floor(totalSeconds));
+    const min = String(Math.floor(safe / 60)).padStart(2, "0");
+    const sec = String(safe % 60).padStart(2, "0");
+    return min + ":" + sec;
+}
+
+// Fasst die Teams nach Gruppe zusammen, absteigend nach Punkten.
+function buildGroupedTeams() {
+    const teams = AppState.teams.map(function (t) {
+        return Object.assign({}, t, { punkte: Number(t.punkte) || 0 });
+    });
+    const grouped = groupBy(teams, "gruppe");
+    const result = {};
+    Object.keys(grouped).forEach(function (g) {
+        result[g] = sortByKey(grouped[g], "punkte", "desc");
+    });
+    AppState.groupedTeams = result;
 }
 
 function currentInfoText() {
@@ -150,7 +218,6 @@ function currentInfoText() {
 function onClick(id, handler) {
     const element = byId(id);
     if (!element) {
-        console.warn("Element fehlt: #" + id);
         return;
     }
     element.addEventListener("click", handler);
